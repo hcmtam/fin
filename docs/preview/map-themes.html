@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fin — map themes preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+:root{--sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--line:#ffffff2e}
+*{box-sizing:border-box}
+body{margin:0;background:#0a0807;color:#fff;font-family:var(--sans)}
+header{padding:22px 24px 6px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 28px}
+h1{font-size:22px;margin:0}
+header p{margin:4px 0 0;font-size:13px;opacity:.65;max-width:620px;line-height:1.5}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:12.5px}
+.ctl label{display:flex;align-items:center;gap:6px;opacity:.85}
+.ctl input[type=text]{background:#ffffff14;border:1px solid var(--line);color:#fff;border-radius:8px;padding:6px 9px;width:240px;font:inherit}
+.ctl button{background:#ffffff1f;border:1px solid var(--line);color:#fff;border-radius:999px;padding:6px 12px;font:inherit;cursor:pointer}
+h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.6;margin:22px 24px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;padding:0 24px}
+.main{margin:14px 24px 0;height:min(460px,60vh);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+.main .label{position:absolute;left:12px;top:10px;z-index:2;font-size:13px;font-weight:500;padding:5px 10px;border-radius:999px;background:#0a0807c0}
+.tile{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#14100e;cursor:pointer;text-align:left;color:#fff;font:inherit;padding:0}
+.tile.sel{outline:2px solid #4fd1c5;outline-offset:2px}
+.tile .m{height:170px;position:relative;overflow:hidden;background:#0a0807}
+.tile .m .mosaic{position:absolute;display:grid;grid-template-columns:repeat(3,256px);left:50%;top:50%;transform:translate(-50%,-50%) scale(.75)}
+.tile .m .mosaic img{width:256px;height:256px;display:block}
+.tile.dim .m .mosaic{filter:saturate(.4) brightness(.78)}
+.tile .m .lock{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:12px;opacity:.6;padding:20px}
+.tile .meta{padding:10px 12px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.tile .name{font-size:14px;font-weight:500}
+.tile .note{font-size:11.5px;opacity:.6;text-align:right}
+.tag{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:3px 7px;border-radius:999px;background:#ffffff1a;margin-left:6px;vertical-align:1px}
+.tag.cur{background:#4fd1c5;color:#06201d}
+.tag.pick{background:#ffcf5a;color:#2a1d00}
+.m .maplibregl-ctrl-attrib{font-size:9px}
+footer{padding:22px 24px 40px;font-size:12px;opacity:.55;line-height:1.6;max-width:900px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Map themes</h1>
+    <p>OpenStreetMap-based base maps over the Salish Sea, each with a sample GBIF-style path and dots so you can judge how the data reads. Click a theme to load it in the big map, then drag or zoom it.</p>
+  </div>
+  <div class="ctl">
+    <label><input type="checkbox" id="dim"> Dim like the app (desaturate, darken)</label>
+    <label><input type="checkbox" id="data" checked> Show sample path</label>
+    <label>Thunderforest key <input type="text" id="tfkey" placeholder="optional, stored in this browser"></label>
+    <button id="tfsave" type="button">Load keyed themes</button>
+  </div>
+</header>
+
+<div class="main"><div class="label" id="cur-label"></div><div id="map" style="position:absolute;inset:0"></div></div>
+
+<h2>No key needed</h2>
+<div class="grid" id="free"></div>
+<h2>Carto (now shows "API key required" without a key)</h2>
+<div class="grid" id="carto"></div>
+<h2>Free Thunderforest key (thunderforest.com, 150k tiles/month)</h2>
+<div class="grid" id="tf"></div>
+<h2>Stadia Maps (works on localhost without a key; key needed once deployed)</h2>
+<div class="grid" id="stadia"></div>
+
+<footer>Notes: OSM Standard, Humanitarian, CyclOSM and OpenTopoMap are community servers with fair-use limits, fine for a small site but not heavy traffic. Carto's public basemap URLs now return an "API key required" image, so Carto needs an account and key. "In the app now" marks what Fin uses today (OSM Standard dimmed with no key; Transport Dark with a key).</footer>
+
+<script>
+const OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+const THEMES = [
+  { group:'free', name:'OSM Standard', tag:'cur', note:'the app now, no key', tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], attr:OSM },
+  { group:'carto', name:'Carto Dark Matter', note:'dark, quiet', tiles:['a','b','c'].map(s=>`https://${s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png`), attr:`${OSM} © <a href="https://carto.com/attributions">CARTO</a>` },
+  { group:'carto', name:'Carto Positron', note:'light, quiet', tiles:['a','b','c'].map(s=>`https://${s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png`), attr:`${OSM} © <a href="https://carto.com/attributions">CARTO</a>` },
+  { group:'carto', name:'Carto Voyager', note:'soft colour', tiles:['a','b','c'].map(s=>`https://${s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png`), attr:`${OSM} © <a href="https://carto.com/attributions">CARTO</a>` },
+  { group:'free', name:'Humanitarian (HOT)', note:'OSM France', tiles:['a','b','c'].map(s=>`https://${s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png`), attr:`${OSM}, tiles HOT / OSM France` },
+  { group:'free', name:'CyclOSM', note:'cycling focus', tiles:['a','b','c'].map(s=>`https://${s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png`), attr:`${OSM}, CyclOSM` },
+  { group:'free', name:'OpenTopoMap', note:'terrain, contours', tiles:['a','b','c'].map(s=>`https://${s}.tile.opentopomap.org/{z}/{x}/{y}.png`), attr:`${OSM}, SRTM | © OpenTopoMap (CC-BY-SA)` },
+  ...[
+    ['transport-dark','Transport Dark','the app now, with a key','cur'],
+    ['transport','Transport','ferries, shipping lanes'],
+    ['atlas','Atlas','clean general map'],
+    ['outdoors','Outdoors','terrain, trails'],
+    ['landscape','Landscape','land cover'],
+    ['cycle','OpenCycleMap','cycling'],
+    ['spinal-map','Spinal Map','novelty, heavy'],
+  ].map(([id,name,note,tag])=>({ group:'tf', name, note, tag, tf:id, attr:`Maps © <a href="https://www.thunderforest.com">Thunderforest</a>, Data ${OSM}` })),
+  ...[
+    ['alidade_smooth_dark','Alidade Smooth Dark','dark, quiet','png','pick'],
+    ['alidade_smooth','Alidade Smooth','light, quiet'],
+    ['stamen_toner','Stamen Toner','black and white'],
+    ['stamen_terrain','Stamen Terrain','terrain'],
+    ['stamen_watercolor','Stamen Watercolor','painted', 'jpg'],
+  ].map(([id,name,note,ext='png',tag])=>({ group:'stadia', name, note, tag, tiles:[`https://tiles.stadiamaps.com/tiles/${id}/{z}/{x}/{y}${ext==='png'?'@2x':''}.${ext}`], attr:`© <a href="https://stadiamaps.com/">Stadia Maps</a> © <a href="https://stamen.com/">Stamen</a> ${OSM}` })),
+]
+
+// a stand-in sightings path through Haro Strait and the Strait of Georgia, with dots
+const PATH = [[-123.05,48.18],[-123.16,48.33],[-123.22,48.47],[-123.17,48.6],[-123.3,48.75],[-123.55,48.92],[-123.8,49.12]]
+const DOTS = PATH.flatMap(([x,y],i)=>[[x+.03,y-.02],[x-.04,y+.03],[x+.01,y+.05]])
+const view = { center:[-123.3,48.62], zoom:7.6 }
+let tfKey = localStorage.getItem('fin.tfKey') || ''
+document.getElementById('tfkey').value = tfKey
+const dimPaint = on => on ? {'raster-saturation':-0.6,'raster-brightness-max':0.78} : {'raster-saturation':0,'raster-brightness-max':1}
+const tilesOf = t => t.tf ? (tfKey ? [`https://tile.thunderforest.com/${t.tf}/{z}/{x}/{y}@2x.png?apikey=${encodeURIComponent(tfKey)}`] : null) : t.tiles
+
+// one live map (browsers allow ~16 WebGL maps per page, so the grid uses plain tile images)
+const map = new maplibregl.Map({ container:'map', ...view, dragRotate:false, pitchWithRotate:false, attributionControl:{compact:false},
+  style:{ version:8, sources:{}, layers:[{ id:'bg', type:'background', paint:{'background-color':'#0a0807'} }] } })
+map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right')
+let loaded = false
+map.on('load', ()=>{
+  loaded = true
+  map.addSource('path',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:PATH}}})
+  map.addSource('dots',{type:'geojson',data:{type:'FeatureCollection',features:DOTS.map(c=>({type:'Feature',geometry:{type:'Point',coordinates:c}}))}})
+  map.addLayer({id:'glow',type:'line',source:'path',paint:{'line-color':'#4fd1c5','line-width':12,'line-opacity':.25,'line-blur':6}})
+  map.addLayer({id:'path',type:'line',source:'path',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#4fd1c5','line-width':4}})
+  map.addLayer({id:'dots',type:'circle',source:'dots',paint:{'circle-radius':4,'circle-color':'#ffcf5a','circle-opacity':.6,'circle-stroke-color':'#0a0807','circle-stroke-width':1}})
+  select(THEMES.find(t => t.tag === 'pick'))
+})
+function select(t){
+  if (!loaded) return
+  const tiles = tilesOf(t)
+  if (!tiles) return
+  if (map.getLayer('base')) map.removeLayer('base')
+  if (map.getSource('base')) map.removeSource('base')
+  map.addSource('base',{ type:'raster', tiles, tileSize: tiles[0].includes('@2x') ? 512 : 256, attribution: t.attr })
+  map.addLayer({ id:'base', type:'raster', source:'base', paint: dimPaint(document.getElementById('dim').checked) }, 'glow')
+  document.getElementById('cur-label').textContent = t.name
+  document.querySelectorAll('.tile').forEach(c=>c.classList.toggle('sel', c.dataset.name === t.name))
+}
+
+// static 3x2 tile mosaic around the Salish Sea at zoom 8
+const Z = 8, n = 2 ** Z
+const tx = Math.floor((view.center[0] + 180) / 360 * n)
+const lat = view.center[1] * Math.PI / 180
+const ty = Math.floor((1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2 * n)
+const mosaic = tiles => [ty, ty + 1].flatMap(y => [tx - 1, tx, tx + 1].map((x, i) =>
+  `<img alt="" src="${tiles[(x + y) % tiles.length].replace('{z}', Z).replace('{x}', x).replace('{y}', y)}">`)).join('')
+
+for (const t of THEMES){
+  const tiles = tilesOf(t)
+  const card = document.createElement('button')
+  card.type = 'button'
+  card.className = 'tile'
+  card.dataset.name = t.name
+  card.innerHTML = `<div class="m">${tiles ? `<div class="mosaic">${mosaic(tiles)}</div>` : '<div class="lock">Add a Thunderforest key above to load this theme</div>'}</div>
+    <div class="meta"><span class="name">${t.name}${t.tag==='cur'?'<span class="tag cur">In the app now</span>':''}${t.tag==='pick'?'<span class="tag pick">Suggested</span>':''}</span><span class="note">${t.note}</span></div>`
+  card.addEventListener('click', ()=>{ select(t); document.querySelector('.main').scrollIntoView({behavior:'smooth', block:'nearest'}) })
+  document.getElementById(t.group).appendChild(card)
+}
+
+document.getElementById('dim').addEventListener('change', e=>{
+  if (map.getLayer('base')) for (const [k,v] of Object.entries(dimPaint(e.target.checked))) map.setPaintProperty('base',k,v)
+  document.querySelectorAll('.tile').forEach(c=>c.classList.toggle('dim', e.target.checked))
+})
+document.getElementById('data').addEventListener('change', e=>{
+  for (const id of ['glow','path','dots']) if (map.getLayer(id)) map.setLayoutProperty(id,'visibility',e.target.checked?'visible':'none')
+})
+document.getElementById('tfsave').addEventListener('click', ()=>{
+  localStorage.setItem('fin.tfKey', document.getElementById('tfkey').value.trim())
+  location.reload()
+})
+</script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+@import "tailwindcss";
+
+:root {
+  --sans: var(--font-plex), "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --serif: var(--sans); /* display text also uses IBM Plex Sans */
+  --glass: #14100eb8;
+  --line: #ffffff38;
+  --barH: 64px;
+  --winter: #8cc2ff;
+  --spring: #8fd18b;
+  --summer: #ffcf5a;
+  --fall: #ff8a5b;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #0a0807; color: #fff; font-family: var(--sans); }
+
+/* ---------- top toolbar ---------- */
+.top{z-index:20;pointer-events:none;align-items:center;gap:10px;height:64px;padding:0 20px;display:flex;position:fixed;top:0;left:0;right:0}
+.top>*{pointer-events:auto}
+.brand{font-family:var(--serif);text-shadow:#0003 0 1px 8px;white-space:nowrap;align-items:center;gap:10px;font-size:19px;font-weight:700;display:flex;cursor:pointer;border-radius:12px;margin-left:-3px;padding:3px 8px 3px 3px;transition:background .2s}
+.brand:hover{background:#ffffff1f}
+.logo{border-radius:9px;width:34px;height:34px;display:block;box-shadow:#00000040 0 4px 14px;transition:transform .2s;background:linear-gradient(160deg,#1d2b3a,#0b1118)}
+.brand:hover .logo{transform:rotate(-6deg) scale(1.06)}
+.centerbar{z-index:2;align-items:center;gap:8px;height:38px;display:flex;position:absolute;top:13px;left:50%;transform:translate(-50%)}
+.sp{flex:1}
+.bare{color:#fff;opacity:.72;background:0 0;border:0;flex:0 0 auto;justify-content:center;align-items:center;width:40px;height:40px;padding:0;transition:opacity .2s,transform .2s,filter .2s;display:inline-flex;cursor:pointer;position:relative}
+.bare svg{filter:drop-shadow(#00000047 0 2px 6px);width:30px;height:30px}
+.bare:hover{opacity:1;transform:scale(1.08)}
+.bare.on{opacity:1}
+.bare.on svg{filter:drop-shadow(#ffffffbf 0 0 8px) drop-shadow(#00000040 0 2px 6px)}
+.bare:focus-visible,.brand:focus-visible{outline:2px solid #fffc;outline-offset:2px;border-radius:10px}
+.chip{font:700 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;padding:7px 10px;border-radius:999px;background:#ffffff1f;border:1px solid var(--line);text-shadow:none;white-space:nowrap}
+.chip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:-1px;background:var(--c)}
+
+/* ---------- ruler ---------- */
+.ruler{z-index:31;user-select:none;touch-action:none;height:170px;position:fixed;bottom:0;left:0;right:0;overflow:hidden;cursor:grab}
+.ruler.drag{cursor:grabbing}
+.ruler:focus-visible{outline:2px solid #fffc;outline-offset:-2px}
+.rbg{pointer-events:none;position:absolute;inset:0;
+  background:linear-gradient(#0a080700 0%,#0a080747 38%,#0a08079e 68%,#0a0807d1 100%)}
+.tape{will-change:transform;align-items:stretch;display:flex;position:absolute;top:0;bottom:0;left:50%}
+.tape::before{content:"";pointer-events:none;background:repeating-linear-gradient(90deg,#fff6 0 1px,#0000 1px 12px);height:14px;position:absolute;bottom:0;left:0;right:0}
+.tick{width:140px;text-align:center;cursor:pointer;flex-direction:column-reverse;flex:0 0 auto;align-items:center;gap:6px;padding:0 10px 40px;display:flex;position:relative}
+.tick::before{content:"";background:#ffffffbf;width:1px;height:30px;position:absolute;bottom:0;left:50%;margin-left:-.5px}
+.tick .sw{border-radius:3px;width:30px;height:6px;background:var(--c);transition:transform .2s}
+.tick .lb{font-family:var(--serif);font-size:15px;line-height:1.3;opacity:.72}
+.tick .ct{opacity:.5;font-size:10px;white-space:nowrap;letter-spacing:-.01em}
+.tick.season::before{background:#fff;width:2px;height:38px;margin-left:-1px}
+.tick .ss{font:700 10px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;opacity:0;color:var(--c)}
+.tick.season .ss{opacity:.95}
+.tick.cur .lb{opacity:1;text-shadow:#ffffff8c 0 0 14px;font-weight:700}
+.tick.cur .ct{opacity:.95}
+.tick.cur .sw{transform:scale(1.25);box-shadow:#ffffff73 0 0 10px}
+.tick:hover .lb{opacity:1}
+.needle{z-index:3;pointer-events:none;background:#fff;width:2px;height:34px;margin-left:-1px;position:absolute;bottom:0;left:50%;box-shadow:#fffc 0 0 12px}
+.needle::before{content:"";border:7px solid transparent;border-bottom-color:#fff;position:absolute;bottom:0;left:50%;transform:translate(-50%)}
+
+@media (max-width:720px){
+  .top{padding:0 12px}.brand .name{display:none}.centerbar{gap:0}.chip{display:none}
+  .tick{width:96px}
+  .tick .ct{display:none}
+}
+
+/* ---------- map ---------- */
+/* doubled class beats maplibre-gl.css (.maplibregl-map{position:relative}), which loads later */
+.map,.map.maplibregl-map{position:fixed;inset:0;z-index:0}
+/* top shading so white icons read on any tile style */
+.shade-top{position:fixed;top:0;left:0;right:0;height:120px;z-index:1;pointer-events:none;background:linear-gradient(#000000a0,#0000)}
+.orca{width:30px;height:30px;border-radius:50%;background:#0b1118;border:2px solid var(--c,#fff);display:grid;place-items:center;box-shadow:0 0 0 6px #ffffff33,0 6px 16px #0008}
+.orca svg{width:20px;height:20px}
+/* map credit, in the bottom-right corner over the ruler */
+.attrib{position:fixed;right:8px;bottom:4px;z-index:32;font-size:10px;line-height:1.4;padding:2px 7px;border-radius:6px;background:#0a0807b3;color:#fffc;white-space:nowrap}
+.attrib:empty{display:none}
+.attrib a{color:inherit}
+
+/* ---------- story: a looping wheel of cards, bottom left just above the ruler's labels ---------- */
+html,body{overflow:hidden;height:100%}
+.story{position:fixed;z-index:5;left:19px;bottom:116px;width:min(340px,calc(100vw - 40px));pointer-events:none}
+/* no mask here: Safari paints a masked parent's whole box with its children's backdrop blur (a gray panel) */
+.deck{position:relative;height:clamp(240px,calc(100vh - 116px - 370px),420px);pointer-events:none;overflow:hidden;outline:none;touch-action:none}
+.deck:focus-visible .card[data-pos=cur]{outline:2px solid #fff6;outline-offset:-2px}
+.card{width:100%;background:var(--glass);backdrop-filter:blur(14px);
+  border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:#0006 0 14px 36px}
+.deck .card{position:absolute;left:0;top:0;max-height:calc(100% - 56px);overflow:hidden;transform-origin:center;
+  transition:transform .28s cubic-bezier(.2,.8,.3,1),opacity .28s,scale .28s}
+.deck .card[data-pos=cur]{overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;pointer-events:auto}
+/* only the shown card is frosted; hidden ones leave nothing behind, not even their blur */
+.deck .card:not([data-pos=cur]){backdrop-filter:none}
+.deck .card[data-pos=prev],.deck .card[data-pos=next],.deck .card[data-pos=away]{opacity:0;scale:.94;visibility:hidden;
+  transition:transform .28s cubic-bezier(.2,.8,.3,1),opacity .28s,scale .28s,visibility 0s .28s}
+/* the neighbours peek in only while the deck moves */
+.deck[data-moving] .card[data-pos=prev],.deck[data-moving] .card[data-pos=next]{opacity:.5;visibility:visible;transition-delay:0s}
+.card .kick{font:700 10px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;opacity:.75;display:flex;align-items:center;gap:7px}
+.card .kick i{width:11px;height:11px;border-radius:3px;background:var(--c)}
+.card h2{font-family:var(--serif);font-size:18px;line-height:1.25;margin:9px 0 7px}
+.card p{font-size:13px;line-height:1.5;opacity:.86;margin:0}
+.card p+p{margin-top:8px}
+.card .src{margin-top:10px;font-size:10.5px;opacity:.5}
+.card.intro h1{font-family:var(--serif);font-size:24px;line-height:1.15;margin:8px 0 9px}
+.hint{margin-top:12px;font-size:10.5px;opacity:.6;letter-spacing:.1em;text-transform:uppercase}
+
+/* ---------- info dialog ---------- */
+.card.info{width:min(420px,100%)}
+.info-backdrop{position:fixed;inset:0;z-index:40;background:#0008;display:grid;place-items:center;padding:16px}
+.card.info .close{margin-top:16px;background:#ffffff1f;color:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font:700 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.card.info .close:focus-visible{outline:2px solid #fffc;outline-offset:2px}
+
+@media (max-width:720px){
+  .story{right:10px;left:10px;width:auto;bottom:116px}
+  .deck{height:min(300px,calc(100vh - 116px - 330px));min-height:200px}
+}
+
+/* ---------- left column: the subscription picker, then its pods ---------- */
+.side{position:fixed;left:19px;top:88px;z-index:20;display:flex;flex-direction:column;gap:6px;text-shadow:0 1px 6px #000c;--row:40px}
+/* the label hides while the picker is open, where the previous row peeks */
+.side .label{font-size:12.5px;font-weight:500;opacity:.6;padding:0 0 0 8px;margin-bottom:-4px;transition:opacity .15s}
+.side:has(.subs.open) #subs-label{opacity:0}
+/* the species shown, above the subscription; clear of the picker's upward peek */
+.species{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.species .name{padding:0 0 0 8px;font-size:15px;font-weight:500;font-style:italic;line-height:1.4}
+
+/* Collapsed: one row. Open: the active row stays put and the previous and next sources peek in
+   above and below. The list's top padding grows by the peek while the wheel moves up by the same
+   amount, so the scroll position (slot k at k rows) never changes. */
+.subs{position:relative;width:max-content;height:var(--row);user-select:none;z-index:2;--peek:0}
+.subs.open{--peek:.62}
+.wheel{position:absolute;left:0;top:calc(var(--row) * var(--peek) * -1);height:calc(var(--row) * (1 + 2 * var(--peek)))}
+.list{height:100%;overflow-x:hidden;overflow-y:hidden;scroll-snap-type:y mandatory;scroll-padding-top:calc(var(--row) * var(--peek));scrollbar-width:none;overscroll-behavior:contain;outline:none}
+.list::before{content:"";display:block;height:calc(var(--row) * var(--peek))}
+.subs.open .list{overflow-y:auto;-webkit-mask-image:linear-gradient(#0000,#000 16%,#000 84%,#0000);mask-image:linear-gradient(#0000,#000 16%,#000 84%,#0000)}
+.list::-webkit-scrollbar{display:none}
+.item{height:var(--row);scroll-snap-align:start;cursor:pointer;width:max-content}
+/* the visible row; scaled on its own so the snapped .item keeps exact row steps */
+.item .in{height:100%;display:flex;align-items:center;gap:10px;padding:0 12px 0 8px;border-radius:12px;white-space:nowrap;font-size:15px;transform-origin:left center}
+.item i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 8px var(--c)}
+.item .off{font-size:12px;opacity:.55}
+.item .chev{margin-left:2px;opacity:.5;font-size:11px;transition:transform .2s}
+.item:not([aria-selected=true]) .chev{display:none}
+.subs.open .item .chev{transform:rotate(180deg)}
+.item[aria-selected=true]{font-weight:500}
+.subs:not(.open) .item:hover .in{background:#ffffff14}
+.subs:not(.open) .item:not([aria-selected=true]){visibility:hidden}
+.list:focus-visible .item[aria-selected=true] .in{outline:2px solid #fff6;outline-offset:-2px}
+
+/* pods of the shown subscription; the top margin clears the next row's peek */
+.pods{display:flex;flex-direction:column;gap:4px;margin-top:22px;transition:opacity .2s}
+.pods.wait{opacity:0;pointer-events:none}
+.pod{display:flex;align-items:center;gap:10px;padding:4px 12px 4px 4px;border:0;border-radius:12px;background:transparent;color:#fff;font:15px/1.2 var(--serif);text-align:left;cursor:pointer;width:max-content;user-select:none;text-shadow:inherit;transition:background .15s,opacity .15s}
+.pod:hover{background:#ffffff14}
+.pod:focus-visible{outline:2px solid #fff6;outline-offset:1px}
+.pod.off{opacity:.38}
+.pod .txt{display:flex;flex-direction:column;line-height:1.2}
+.pod .name{white-space:nowrap}
+.pod .fam{font-size:11.5px;opacity:.6;white-space:nowrap}
+/* translucent so the map shows through */
+.pod .orca{width:30px;height:30px;flex:none;box-shadow:none;background:#0b111873;border-color:color-mix(in srgb,var(--c,#fff) 45%,transparent)}
+.pod .orca svg{width:19px;height:19px;opacity:.85}
+@media (max-width:720px){
+  .side{left:10px;top:74px}
+  .pods{gap:2px}
+  .pod{gap:7px;padding:3px 10px 3px 3px;font-size:14px}
+  .pod .orca{width:26px;height:26px}
+  .pod .orca svg{width:16px;height:16px}
+  .pod .fam{display:none}
+}
+
+/* zoom buttons sit below the fixed toolbar */
+.map .maplibregl-ctrl-top-right{top:64px;right:8px}
+
+/* ---------- map theme picker: slides down from the top ---------- */
+.theme-backdrop{position:fixed;inset:0;z-index:40;background:#0006;opacity:0;pointer-events:none;transition:opacity .6s}
+.theme-backdrop.open{opacity:1;pointer-events:auto}
+.theme-sheet{position:fixed;z-index:41;left:50%;top:72px;width:min(900px,calc(100vw - 64px));height:min(560px,calc(100vh - 200px));
+  /* closed: fully above the screen (its height + its top offset + room for the shadow), and hidden */
+  transform:translate(-50%,calc(-100% - 180px));visibility:hidden;
+  transition:transform .75s cubic-bezier(.16,.84,.3,1),visibility 0s .75s;
+  display:grid;grid-template-columns:1fr 270px;grid-template-rows:auto 1fr;
+  background:#14100ea6;backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:#0008 0 30px 80px;color:#fff}
+.theme-sheet.open{transform:translate(-50%,0);visibility:visible;transition-delay:0s}
+.theme-sheet header{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #ffffff1a}
+.theme-sheet h2{margin:0;font-size:16px;font-weight:700}
+.theme-sheet .x{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#ffffff14;color:#fff;font-size:18px;line-height:1;cursor:pointer}
+.theme-sheet .x:focus-visible{outline:2px solid #fffc;outline-offset:2px}
+.theme-sheet .preview{position:relative;min-height:0}
+.theme-sheet .pmap{position:absolute;inset:0}
+.theme-sheet .plabel{position:absolute;left:12px;top:12px;z-index:2;font-size:13px;font-weight:500;padding:5px 11px;border-radius:999px;background:#0a0807c8}
+.theme-sheet .picker{border-left:1px solid #ffffff1a;display:flex;flex-direction:column;min-height:0}
+.theme-sheet .opts{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.theme-sheet .opt{display:flex;align-items:center;gap:12px;padding:8px;border-radius:12px;border:1px solid transparent;background:transparent;color:#fff;font:inherit;text-align:left;cursor:pointer}
+.theme-sheet .opt:hover{background:#ffffff0f}
+.theme-sheet .opt[aria-checked=true]{background:#4fd1c51f;border-color:#4fd1c599}
+.theme-sheet .opt:focus-visible{outline:2px solid #fffc;outline-offset:1px}
+.theme-sheet .thumb{width:96px;height:64px;flex:none;border-radius:8px;overflow:hidden;position:relative;background:#0a0807;border:1px solid #ffffff22}
+.theme-sheet .thumb img{position:absolute;width:128px;height:128px;left:50%;top:50%;transform:translate(-50%,-50%)}
+.theme-sheet .nm{font-size:14px;font-weight:500}
+@media (max-width:720px){
+  .theme-sheet{top:64px;width:calc(100vw - 24px);height:min(600px,calc(100vh - 120px));grid-template-columns:1fr;grid-template-rows:auto 40% 1fr}
+  .theme-sheet .picker{border-left:0;border-top:1px solid #ffffff1a}
+  .theme-sheet .thumb{width:80px;height:54px}
+}
+@media (prefers-reduced-motion:reduce){.theme-sheet,.theme-backdrop{transition:none}}

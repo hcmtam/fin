@@ -1,0 +1,33 @@
+{
+  "title": "A year in the wake of J, K and L pods",
+  "intro": "Seventy-odd orcas, one shrinking food supply and some of the busiest shipping lanes on the Pacific coast. Scroll, or drag the ruler, to follow them through four seasons.",
+  "dataNote": "Each subscription is a separate data source; switch between them at the top left. Illustrative shows mock J, K and L pod paths, inferred and not tracked. GBIF shows public orca sightings from GBIF.org in Canadian waters of the Salish Sea, 2019 to 2024, mostly from iNaturalist, with records placed less precisely than 1 km left out. They do not say which pod was seen, so GBIF draws one path routed through water between its weekly sightings. Sources marked not connected have no data loaded yet.",
+  "attribution": "Sightings: GBIF.org (2026) GBIF Occurrence Download, Orcinus orca, CC BY / CC BY-NC · Map data © OpenStreetMap contributors · Tiles © Thunderforest",
+  "chapters": [
+    {
+      "month": 0,
+      "heading": "Winter on the open coast",
+      "body": "The pods leave the inland sea. Satellite tags show them ranging the outer coast from Vancouver Island to California, chasing Chinook that gather off the Columbia River."
+    },
+    {
+      "month": 2,
+      "heading": "Spring: the long swim north",
+      "body": "K and L pods trace the shelf edge back up the coast. Sightings are sparse out here, so each one matters: much of the route is inferred from a handful of reports."
+    },
+    {
+      "month": 5,
+      "heading": "Summer in Haro Strait",
+      "body": "Fraser River Chinook funnel between the San Juan Islands and Vancouver Island, and so do the whales. It is also where the transport layer gets crowded: ferry routes and the shipping lane run right through their feeding grounds."
+    },
+    {
+      "month": 8,
+      "heading": "Fall: chum into Puget Sound",
+      "body": "As Chinook thin out, the pods follow chum salmon south through Admiralty Inlet, sometimes as far as Vashon Island, within sight of Seattle."
+    },
+    {
+      "month": 11,
+      "heading": "Back out to sea",
+      "body": "By December they slip out through the Strait of Juan de Fuca and the cycle starts again. The question each year: how many come back."
+    }
+  ]
+}
