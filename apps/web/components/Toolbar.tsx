@@ -1,35 +1,36 @@
 'use client'
-import { DotsIcon, InfoIcon, LayerIcon, LogoIcon, PlayIcon } from './icons'
+import { yearsLabel } from '@/lib/yearFilter'
+import { InfoIcon, LayerIcon, LogoIcon, PlayIcon } from './icons'
 
 export type ToolbarProps = {
   onPlay: () => void
-  onToggleDots: () => void
   /** opens the map theme picker */
   onThemes: () => void
   onInfo: () => void
-  dotsOn: boolean
   /** the theme picker is open */
   themesOpen?: boolean
   playing: boolean
   onBrand?: () => void
-  /** the shown source's data years, as [first, last]; no chip when null */
-  years?: [number, number] | null
+  /** the years shown on the map; no chip when null (a source with no data) */
+  years?: number[] | null
+  /** opens the Filter by year modal */
+  onYears?: () => void
+  /** the year filter is open */
+  yearsOpen?: boolean
   /** dot colour beside the years: the shown source's */
   color?: string
 }
 
-export const yearsLabel = ([a, b]: [number, number]) => (a === b ? String(a) : `${a}–${b}`)
-
 export function Toolbar({
   onPlay,
-  onToggleDots,
   onThemes,
   onInfo,
-  dotsOn,
   themesOpen = false,
   playing,
   onBrand,
   years = null,
+  onYears,
+  yearsOpen = false,
   color = '#fff',
 }: ToolbarProps) {
   return (
@@ -44,7 +45,7 @@ export function Toolbar({
         }}
       >
         <LogoIcon />
-        <span className="name">Fin.</span>
+        <span className="name">Fin</span>
       </div>
       <div className="centerbar">
         <button
@@ -57,21 +58,20 @@ export function Toolbar({
         >
           <PlayIcon />
         </button>
-        <button
-          type="button"
-          className={`bare${dotsOn ? ' on' : ''}`}
-          title="Show sightings"
-          aria-label="Sightings"
-          aria-pressed={dotsOn}
-          onClick={onToggleDots}
-        >
-          <DotsIcon />
-        </button>
         {years && (
-          <span className="chip" data-testid="year-chip" title="Years of the data shown" style={{ '--c': color } as React.CSSProperties}>
+          <button
+            type="button"
+            className="chip"
+            data-testid="year-chip"
+            title="Filter by year"
+            aria-haspopup="dialog"
+            aria-expanded={yearsOpen}
+            style={{ '--c': color } as React.CSSProperties}
+            onClick={onYears}
+          >
             <i />
             <span>{yearsLabel(years)}</span>
-          </span>
+          </button>
         )}
         <button
           type="button"

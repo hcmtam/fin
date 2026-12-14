@@ -1,33 +1,747 @@
 {
   "title": "A year in the wake of J, K and L pods",
-  "intro": "Seventy-odd orcas, one shrinking food supply and some of the busiest shipping lanes on the Pacific coast. Scroll, or drag the ruler, to follow them through four seasons.",
-  "dataNote": "Each subscription is a separate data source; switch between them at the top left. Illustrative shows mock J, K and L pod paths, inferred and not tracked. GBIF shows public orca sightings from GBIF.org in Canadian waters of the Salish Sea, 2019 to 2024, mostly from iNaturalist, with records placed less precisely than 1 km left out. They do not say which pod was seen, so GBIF draws one path routed through water between its weekly sightings. Sources marked not connected have no data loaded yet.",
+  "intro": "Seventy-odd orcas, one shrinking food supply and some of the busiest shipping lanes on the Pacific coast. Drag the ruler to follow them through four seasons.",
+  "dataNote": "Each subscription is a separate data source; switch between them at the top left. GBIF shows public orca sightings from GBIF.org in Canadian waters of the Salish Sea, 2019 to 2024, mostly from iNaturalist, with records placed less precisely than 1 km left out. They do not say which pod was seen, so GBIF draws one path routed through water between its weekly sightings.",
+  "mockNote": "Illustrative shows mock J, K and L pod paths, inferred and not tracked.",
   "attribution": "Sightings: GBIF.org (2026) GBIF Occurrence Download, Orcinus orca, CC BY / CC BY-NC · Map data © OpenStreetMap contributors · Tiles © Thunderforest",
-  "chapters": [
+  "series": {
+    "srkwDays": {
+      "name": "SRKW whale days",
+      "values": [
+        7.4,
+        5.6,
+        11,
+        8,
+        2.4,
+        5,
+        12.4,
+        8,
+        21.2,
+        13.8,
+        20.6,
+        14
+      ],
+      "caption": "Days Southern Residents were present in the Salish Sea, monthly average 2018–2022 (Shields 2023, Table 1)."
+    },
+    "gbif": {
+      "name": "GBIF orca records",
+      "values": [
+        5,
+        20,
+        49,
+        46,
+        96,
+        171,
+        141,
+        87,
+        136,
+        77,
+        36,
+        22
+      ],
+      "caption": "All orca records in fin’s database, Canadian Salish Sea 2019–2024 (GBIF.org). These include Bigg’s killer whales, so they are not Southern Resident counts."
+    }
+  },
+  "cards": [
     {
-      "month": 0,
-      "heading": "Winter on the open coast",
-      "body": "The pods leave the inland sea. Satellite tags show them ranging the outer coast from Vancouver Island to California, chasing Chinook that gather off the Columbia River."
+      "id": "month-00",
+      "version": 1,
+      "status": "draft",
+      "updatedAt": "2026-12-06",
+      "period": {
+        "kind": "month",
+        "month": 0,
+        "season": "winter",
+        "year": null
+      },
+      "title": "January: Winter beyond the Salish Sea",
+      "subtitle": "In winter the Southern Residents spend more and more of their time on the open coast.",
+      "sourceLabel": "Based on NOAA Fisheries",
+      "credits": [
+        {
+          "publisher": "NOAA Fisheries",
+          "title": "Endangered Killer Whales Known for Isolation May Depend on Their Interaction with Other Populations",
+          "authors": "NOAA Fisheries",
+          "year": 2026,
+          "url": "https://www.fisheries.noaa.gov/feature-story/endangered-killer-whales-known-isolation-may-depend-their-interaction-other",
+          "role": "primary"
+        },
+        {
+          "publisher": "PeerJ",
+          "title": "2018–2022 Southern Resident killer whale presence in the Salish Sea: continued shifts in habitat usage",
+          "authors": "Shields",
+          "year": 2023,
+          "url": "https://peerj.com/articles/15635/",
+          "role": "also"
+        }
+      ],
+      "image": {
+        "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/OCNMS_-_Southern_Resident_Orca_%2832494961903%29.jpg/960px-OCNMS_-_Southern_Resident_Orca_%2832494961903%29.jpg",
+        "alt": "A Southern Resident orca’s dorsal fin in Olympic Coast National Marine Sanctuary, February 2015",
+        "credit": "NOAA National Marine Sanctuaries",
+        "license": "Public domain",
+        "page": "https://commons.wikimedia.org/wiki/File:OCNMS_-_Southern_Resident_Orca_(32494961903).jpg"
+      },
+      "tabs": [
+        {
+          "id": "orcas",
+          "label": "The orcas",
+          "body": "In January the Southern Residents are mostly away from the inland sea. Their range runs from central California to southeast Alaska, and in winter much of their time is spent on the outer coast.\n\nFrom 2018 to 2022 they came into the Salish Sea on about 7 days of an average January."
+        },
+        {
+          "id": "story",
+          "label": "The story",
+          "body": "NOAA Fisheries reports that the Southern Residents are spending less time in the Salish Sea and more time on the outer coast, especially the Washington coast."
+        },
+        {
+          "id": "why",
+          "label": "Why it matters",
+          "body": "Where the whales are tells you where their food is. Out on the coast they share salmon with other killer whale populations. NOAA notes that the Northern Residents have roughly tripled in number over 30 years while the Southern Residents have not grown."
+        },
+        {
+          "id": "see",
+          "label": "See it",
+          "body": "The bar for January is short: the Salish Sea is only part of the whales’ winter range. Switch to GBIF records to see how few orca reports of any kind come in this month.",
+          "chart": true
+        }
+      ]
     },
     {
-      "month": 2,
-      "heading": "Spring: the long swim north",
-      "body": "K and L pods trace the shelf edge back up the coast. Sightings are sparse out here, so each one matters: much of the route is inferred from a handful of reports."
+      "id": "month-01",
+      "version": 1,
+      "status": "draft",
+      "updatedAt": "2026-12-06",
+      "period": {
+        "kind": "month",
+        "month": 1,
+        "season": "winter",
+        "year": null
+      },
+      "title": "February: A wider winter menu",
+      "subtitle": "Late winter on the coast is the one time of year Southern Residents eat a broad mix of fish.",
+      "sourceLabel": "Based on peer-reviewed research",
+      "credits": [
+        {
+          "publisher": "PLOS ONE",
+          "title": "Endangered predators and endangered prey: Seasonal diet of Southern Resident killer whales",
+          "authors": "Hanson et al.",
+          "year": 2021,
+          "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0247031",
+          "role": "primary"
+        }
+      ],
+      "image": null,
+      "tabs": [
+        {
+          "id": "orcas",
+          "label": "The orcas",
+          "body": "K and L pods spend most of late winter off the Washington coast. This is the one time of year they hunt more than salmon: steelhead, lingcod and flatfish such as halibut join the Chinook they catch.\n\nWhere J pod feeds in winter is much less known. Almost no samples of its winter diet exist."
+        },
+        {
+          "id": "story",
+          "label": "The story",
+          "body": "Researchers collected prey scraps and faeces from the whales between 2004 and 2017. Off the coast, steelhead, lingcod and flatfish turned up only from January to early March.\n\nChinook were still the main catch. In February they came mostly from Columbia River fall-run and summer/fall-run stocks."
+        },
+        {
+          "id": "why",
+          "label": "Why it matters",
+          "body": "A wider menu can mean Chinook are harder to find. A broad diet in winter suggests the whales take what they can get when salmon are scarce."
+        },
+        {
+          "id": "see",
+          "label": "See it",
+          "body": "February is one of the quietest months inland. Most of the whales’ feeding this month happens on the coast, beyond the area this chart covers.",
+          "chart": true
+        }
+      ]
     },
     {
-      "month": 5,
-      "heading": "Summer in Haro Strait",
-      "body": "Fraser River Chinook funnel between the San Juan Islands and Vancouver Island, and so do the whales. It is also where the transport layer gets crowded: ferry routes and the shipping lane run right through their feeding grounds."
+      "id": "month-02",
+      "version": 1,
+      "status": "draft",
+      "updatedAt": "2026-12-06",
+      "period": {
+        "kind": "month",
+        "month": 2,
+        "season": "spring",
+        "year": null
+      },
+      "title": "March: Following the Columbia",
+      "subtitle": "Spring-run Chinook begin to arrive, and the whales follow them.",
+      "sourceLabel": "Based on peer-reviewed research",
+      "credits": [
+        {
+          "publisher": "PLOS ONE",
+          "title": "Endangered predators and endangered prey: Seasonal diet of Southern Resident killer whales",
+          "authors": "Hanson et al.",
+          "year": 2021,
+          "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0247031",
+          "role": "primary"
+        },
+        {
+          "publisher": "PeerJ",
+          "title": "2018–2022 Southern Resident killer whale presence in the Salish Sea: continued shifts in habitat usage",
+          "authors": "Shields",
+          "year": 2023,
+          "url": "https://peerj.com/articles/15635/",
+          "role": "also"
+        }
+      ],
+      "image": null,
+      "tabs": [
+        {
+          "id": "orcas",
+          "label": "The orcas",
+          "body": "On the outer coast, K and L pods start following the first Columbia River spring-run Chinook. They also begin to visit inland waters more often: the Salish Sea averaged 11 whale days in March from 2018 to 2022."
+        },
+        {
+          "id": "story",
+          "label": "The story",
+          "body": "On the outer coast in March, about 30% of the Chinook the whales ate were Columbia River spring-run fish. Puget Sound Chinook also show up in their diet for the first time in the year."
+        },
+        {
+          "id": "why",
+          "label": "Why it matters",
+          "body": "The Columbia produces more Chinook than any other river system on the west coast, which makes its runs vital to the whales in late winter and spring."
+        },
+        {
+          "id": "see",
+          "label": "See it",
+          "body": "March rises above the winter months on the chart, but it is still well below the fall peak.",
+          "chart": true
+        }
+      ]
     },
     {
-      "month": 8,
-      "heading": "Fall: chum into Puget Sound",
-      "body": "As Chinook thin out, the pods follow chum salmon south through Admiralty Inlet, sometimes as far as Vashon Island, within sight of Seattle."
+      "id": "month-03",
+      "version": 1,
+      "status": "draft",
+      "updatedAt": "2026-12-06",
+      "period": {
+        "kind": "month",
+        "month": 3,
+        "season": "spring",
+        "year": null
+      },
+      "title": "April: Chinook take over",
+      "subtitle": "By spring the whales’ diet narrows to almost nothing but Chinook.",
+      "sourceLabel": "Based on peer-reviewed research",
+      "credits": [
+        {
+          "publisher": "PLOS ONE",
+          "title": "Endangered predators and endangered prey: Seasonal diet of Southern Resident killer whales",
+          "authors": "Hanson et al.",
+          "year": 2021,
+          "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0247031",
+          "role": "primary"
+        }
+      ],
+      "image": {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/9/9e/Southern_Resident_orcas_hunting_salmon_SRKW_Sound_Strategy_NOAA_1280_khBt9tXW2y39.jpg",
+        "alt": "Southern Resident orcas hunting salmon, seen from a research drone",
+        "credit": "NOAA Fisheries",
+        "license": "Public domain",
+        "page": "https://commons.wikimedia.org/wiki/File:Southern_Resident_orcas_hunting_salmon_SRKW_Sound_Strategy_NOAA_1280_khBt9tXW2y39.jpg"
+      },
+      "tabs": [
+        {
+          "id": "orcas",
+          "label": "The orcas",
+          "body": "By April the whales are hunting almost nothing but Chinook. NOAA notes they use clicks and calls to hunt for Chinook, their preferred prey.\n\nMost of the pods are still on the coast this month, following the spring runs."
+        },
+        {
+          "id": "story",
+          "label": "The story",
+          "body": "In April, Columbia River spring-run Chinook were the most prominent fish in the whales’ diet. Across April and May the study describes the diet as mostly Chinook."
+        },
+        {
+          "id": "why",
+          "label": "Why it matters",
+          "body": "Relying on one prey species leaves the whales exposed. A poor spring Chinook run leaves them little to switch to."
+        },
+        {
+          "id": "see",
+          "label": "See it",
+          "body": "April averaged 8 whale days inland.",
+          "chart": true
+        }
+      ]
     },
     {
-      "month": 11,
-      "heading": "Back out to sea",
-      "body": "By December they slip out through the Strait of Juan de Fuca and the cycle starts again. The question each year: how many come back."
+      "id": "month-04",
+      "version": 1,
+      "status": "draft",
+      "updatedAt": "2026-12-06",
+      "period": {
+        "kind": "month",
+        "month": 4,
+        "season": "spring",
+        "year": null
+      },
+      "title": "May: The empty spring",
+      "subtitle": "For the first time on record, some years passed without a single Southern Resident in the Salish Sea in May.",
+      "sourceLabel": "Based on peer-reviewed research",
+      "credits": [
+        {
+          "publisher": "PeerJ",
+          "title": "2018–2022 Southern Resident killer whale presence in the Salish Sea: continued shifts in habitat usage",
+          "authors": "Shields",
+          "year": 2023,
+          "url": "https://peerj.com/articles/15635/",
+          "role": "primary"
+        }
+      ],
+      "image": null,
+      "tabs": [
+        {
+          "id": "orcas",
+          "label": "The orcas",
+          "body": "In May the Southern Residents are almost never in the Salish Sea now. In three of the five years from 2018 to 2022, none came in at all.\n\nMay averaged only 2.4 whale days inland, the lowest of any month."
+        },
+        {
+          "id": "story",
+          "label": "The story",
+          "body": "The study calls the empty Mays the first-ever total absence of Southern Residents from the Salish Sea in that month."
+        },
+        {
+          "id": "why",
+          "label": "Why it matters",
+          "body": "The study links falling spring presence to fewer spring-run Fraser River Chinook coming back. The whales go where the salmon are. When the inland runs shrink, so does their time in the Salish Sea."
+        },
+        {
+          "id": "see",
+          "label": "See it",
+          "body": "May is the lowest bar in the chart. Switch to GBIF records: orca reports still rise in May, because those records include Bigg’s killer whales, which hunt seals rather than salmon.",
+          "chart": true
+        }
+      ]
+    },
+    {
+      "id": "month-05",
+      "version": 1,
+      "status": "draft",
+      "updatedAt": "2026-12-06",
+      "period": {
+        "kind": "month",
+        "month": 5,
+        "season": "summer",
+        "year": null
+      },
+      "title": "June: Waiting on the Fraser",
+      "subtitle": "Summer is built on Fraser River Chinook, and that supply is no longer reliable.",
+      "sourceLabel": "Based on peer-reviewed research",
+      "credits": [
+        {
+          "publisher": "PeerJ",
+          "title": "2018–2022 Southern Resident killer whale presence in the Salish Sea: continued shifts in habitat usage",
+          "authors": "Shields",
+          "year": 2023,
+          "url": "https://peerj.com/articles/15635/",
+          "role": "primary"
+        },
+        {
+          "publisher": "PLOS ONE",
+          "title": "Endangered predators and endangered prey: Seasonal diet of Southern Resident killer whales",
+          "authors": "Hanson et al.",
+          "year": 2021,
+          "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0247031",
+          "role": "also"
+        }
+      ],
+      "image": {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/e/ee/Chinook_salmon.png",
+        "alt": "A Chinook salmon",
+        "credit": "Michael Humling, U.S. Fish & Wildlife Service",
+        "license": "Public domain",
+        "page": "https://commons.wikimedia.org/wiki/File:Chinook_salmon.png"
+      },
+      "tabs": [
+        {
+          "id": "orcas",
+          "label": "The orcas",
+          "body": "When the Southern Residents come inland in June, they come for Fraser River Chinook. Some years they don’t come at all: none entered the Salish Sea in June 2019 or June 2021.\n\nOn average June had 5 whale days from 2018 to 2022."
+        },
+        {
+          "id": "story",
+          "label": "The story",
+          "body": "Fraser River Chinook make up most of the whales’ summer diet. A separate NOAA-led study describes the June–August inland diet as nearly all Chinook."
+        },
+        {
+          "id": "why",
+          "label": "Why it matters",
+          "body": "Summer used to be the heart of the inland season. The whales’ absence in June suggests the salmon they depend on are not arriving in the same numbers."
+        },
+        {
+          "id": "see",
+          "label": "See it",
+          "body": "June sits low on the chart, far from the summer peaks the region once knew.",
+          "chart": true
+        }
+      ]
+    },
+    {
+      "id": "month-06",
+      "version": 1,
+      "status": "draft",
+      "updatedAt": "2026-12-06",
+      "period": {
+        "kind": "month",
+        "month": 6,
+        "season": "summer",
+        "year": null
+      },
+      "title": "July: Families led by mothers",
+      "subtitle": "Southern Residents live in close family groups, and each family has its own calls.",
+      "sourceLabel": "Based on NOAA Fisheries",
+      "credits": [
+        {
+          "publisher": "NOAA Fisheries",
+          "title": "Saving the Southern Resident Killer Whales",
+          "authors": "NOAA Fisheries",
+          "year": 2026,
+          "url": "https://www.fisheries.noaa.gov/west-coast/endangered-species-conservation/saving-southern-resident-killer-whales",
+          "role": "primary"
+        },
+        {
+          "publisher": "NOAA Fisheries",
+          "title": "Killer Whale: Management",
+          "authors": "NOAA Fisheries",
+          "year": 2026,
+          "url": "https://www.fisheries.noaa.gov/species/killer-whale/management",
+          "role": "also"
+        }
+      ],
+      "image": {
+        "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/J50-orca-family_h.jpg/960px-J50-orca-family_h.jpg",
+        "alt": "Members of the J16 family of Southern Residents surfacing together, August 2018",
+        "credit": "Katy Foster",
+        "license": "Public domain",
+        "page": "https://commons.wikimedia.org/wiki/File:J50-orca-family_h.jpg"
+      },
+      "tabs": [
+        {
+          "id": "orcas",
+          "label": "The orcas",
+          "body": "Southern Residents travel in tight family groups, generally led by their mothers. They keep in touch with clicks, whistles and pulsed calls.\n\nEach family’s pulsed calls are learned and passed down, and work like a family badge. In July the families return to inland waters more often, averaging 12.4 whale days."
+        },
+        {
+          "id": "story",
+          "label": "The story",
+          "body": "NOAA describes Southern Residents as intelligent, social animals that form tight communities. They use sound both to talk to each other and to hunt for Chinook."
+        },
+        {
+          "id": "why",
+          "label": "Why it matters",
+          "body": "Knowledge such as where to find salmon passes from older whales to younger ones. Every individual lost is a loss for the family as well as a single whale."
+        },
+        {
+          "id": "see",
+          "label": "See it",
+          "body": "July rises above June on the chart as families come back inland.",
+          "chart": true
+        }
+      ]
+    },
+    {
+      "id": "month-07",
+      "version": 1,
+      "status": "draft",
+      "updatedAt": "2026-12-06",
+      "period": {
+        "kind": "month",
+        "month": 7,
+        "season": "summer",
+        "year": null
+      },
+      "title": "August: Noise in the kitchen",
+      "subtitle": "Boat noise makes it harder for orcas to hunt in their busiest feeding grounds.",
+      "sourceLabel": "Based on NOAA Fisheries",
+      "credits": [
+        {
+          "publisher": "NOAA Fisheries",
+          "title": "Saving the Southern Resident Killer Whales",
+          "authors": "NOAA Fisheries",
+          "year": 2026,
+          "url": "https://www.fisheries.noaa.gov/west-coast/endangered-species-conservation/saving-southern-resident-killer-whales",
+          "role": "primary"
+        },
+        {
+          "publisher": "NOAA Fisheries",
+          "title": "Southern Resident Killer Whale Digital Acoustic Recording Tag Research",
+          "authors": "NOAA Northwest Fisheries Science Center",
+          "year": 2026,
+          "url": "https://www.fisheries.noaa.gov/west-coast/science-data/southern-resident-killer-whale-digital-acoustic-recording-tag-research",
+          "role": "also"
+        }
+      ],
+      "image": {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Killer_whale_echolocation.jpg",
+        "alt": "Illustration of a killer whale sending out sound waves that echo back from a salmon",
+        "credit": "Uko Gorter",
+        "license": "Public domain",
+        "page": "https://commons.wikimedia.org/wiki/File:Killer_whale_echolocation.jpg"
+      },
+      "tabs": [
+        {
+          "id": "orcas",
+          "label": "The orcas",
+          "body": "Orcas hunt by sound. They send out clicks and listen for the echo off a salmon. In August they share their feeding grounds with heavy boat traffic, and that noise can drown out the echoes they listen for.\n\nAugust averaged 8 whale days inland. In August 2020 there were none."
+        },
+        {
+          "id": "story",
+          "label": "The story",
+          "body": "NOAA names vessel noise and disturbance as one of three main threats to the Southern Residents. Noise can get in the way of eating, resting and reproducing.\n\nTo study this, NOAA scientists attached suction-cup acoustic tags to whales and gathered 117 hours of daytime data between 2010 and 2014."
+        },
+        {
+          "id": "why",
+          "label": "Why it matters",
+          "body": "Noise that masks their clicks makes hunting harder, and this population is already short of food."
+        },
+        {
+          "id": "see",
+          "label": "See it",
+          "body": "August averaged 8 whale days inland.",
+          "chart": true
+        }
+      ]
+    },
+    {
+      "id": "month-08",
+      "version": 1,
+      "status": "draft",
+      "updatedAt": "2026-12-06",
+      "period": {
+        "kind": "month",
+        "month": 8,
+        "season": "fall",
+        "year": null
+      },
+      "title": "September: A change on the menu",
+      "subtitle": "As the Chinook runs thin out, coho become a big part of the diet.",
+      "sourceLabel": "Based on peer-reviewed research",
+      "credits": [
+        {
+          "publisher": "PLOS ONE",
+          "title": "Endangered predators and endangered prey: Seasonal diet of Southern Resident killer whales",
+          "authors": "Hanson et al.",
+          "year": 2021,
+          "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0247031",
+          "role": "primary"
+        },
+        {
+          "publisher": "PeerJ",
+          "title": "2018–2022 Southern Resident killer whale presence in the Salish Sea: continued shifts in habitat usage",
+          "authors": "Shields",
+          "year": 2023,
+          "url": "https://peerj.com/articles/15635/",
+          "role": "also"
+        }
+      ],
+      "image": {
+        "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Coho_salmon_in_Silver_Springs.png/960px-Coho_salmon_in_Silver_Springs.png",
+        "alt": "Coho salmon in a stream",
+        "credit": "Roger Tabor, U.S. Fish & Wildlife Service",
+        "license": "Public domain",
+        "page": "https://commons.wikimedia.org/wiki/File:Coho_salmon_in_Silver_Springs.png"
+      },
+      "tabs": [
+        {
+          "id": "orcas",
+          "label": "The orcas",
+          "body": "September is now the whales’ busiest month inland, averaging 21.2 whale days from 2018 to 2022. As the Chinook runs thin out they switch prey: coho can make up as much as half of what they catch in inland waters this month."
+        },
+        {
+          "id": "story",
+          "label": "The story",
+          "body": "From June to August the whales eat almost nothing but Chinook. September marks the turn toward a mixed diet of coho, then chum."
+        },
+        {
+          "id": "why",
+          "label": "Why it matters",
+          "body": "Being able to switch prey helps the whales get through late summer as Chinook decline."
+        },
+        {
+          "id": "see",
+          "label": "See it",
+          "body": "September is the tallest bar on the chart. The peak inland season has moved from summer into fall.",
+          "chart": true
+        }
+      ]
+    },
+    {
+      "id": "month-09",
+      "version": 1,
+      "status": "draft",
+      "updatedAt": "2026-12-06",
+      "period": {
+        "kind": "month",
+        "month": 9,
+        "season": "fall",
+        "year": null
+      },
+      "title": "October: Chum season in Puget Sound",
+      "subtitle": "In fall the whales head into Puget Sound, where chum salmon become their main meal.",
+      "sourceLabel": "Based on peer-reviewed research",
+      "credits": [
+        {
+          "publisher": "PLOS ONE",
+          "title": "Endangered predators and endangered prey: Seasonal diet of Southern Resident killer whales",
+          "authors": "Hanson et al.",
+          "year": 2021,
+          "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0247031",
+          "role": "primary"
+        },
+        {
+          "publisher": "PeerJ",
+          "title": "2018–2022 Southern Resident killer whale presence in the Salish Sea: continued shifts in habitat usage",
+          "authors": "Shields",
+          "year": 2023,
+          "url": "https://peerj.com/articles/15635/",
+          "role": "also"
+        }
+      ],
+      "image": {
+        "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Chum_salmon_Grovers_Creek_Hatchery.png/960px-Chum_salmon_Grovers_Creek_Hatchery.png",
+        "alt": "An adult chum salmon returning to Grovers Creek on Puget Sound to spawn",
+        "credit": "K. King, U.S. Fish & Wildlife Service",
+        "license": "Public domain",
+        "page": "https://commons.wikimedia.org/wiki/File:Chum_salmon_Grovers_Creek_Hatchery.png"
+      },
+      "tabs": [
+        {
+          "id": "orcas",
+          "label": "The orcas",
+          "body": "In fall the Southern Residents head south into Puget Sound, where more than half (51%) of their fall sightings take place. There they hunt chum salmon returning to the rivers to spawn."
+        },
+        {
+          "id": "story",
+          "label": "The story",
+          "body": "Of the prey remains collected in Puget Sound in fall and early winter, 60% were chum salmon. Chinook made up 23% and coho 13%."
+        },
+        {
+          "id": "why",
+          "label": "Why it matters",
+          "body": "Chum give the whales something to eat when Chinook are scarce. Fall now accounts for more of the whales’ time inland than summer does."
+        },
+        {
+          "id": "see",
+          "label": "See it",
+          "body": "October averaged 13.8 whale days, part of the fall high season.",
+          "chart": true
+        }
+      ]
+    },
+    {
+      "id": "month-10",
+      "version": 1,
+      "status": "draft",
+      "updatedAt": "2026-12-06",
+      "period": {
+        "kind": "month",
+        "month": 10,
+        "season": "fall",
+        "year": null
+      },
+      "title": "November: Staying later",
+      "subtitle": "K and L pods now linger inland well into fall and early winter.",
+      "sourceLabel": "Based on peer-reviewed research",
+      "credits": [
+        {
+          "publisher": "PeerJ",
+          "title": "2018–2022 Southern Resident killer whale presence in the Salish Sea: continued shifts in habitat usage",
+          "authors": "Shields",
+          "year": 2023,
+          "url": "https://peerj.com/articles/15635/",
+          "role": "primary"
+        }
+      ],
+      "image": null,
+      "tabs": [
+        {
+          "id": "orcas",
+          "label": "The orcas",
+          "body": "K and L pods now stay in inland waters into fall and early winter. November averaged 20.6 whale days from 2018 to 2022, second only to September."
+        },
+        {
+          "id": "story",
+          "label": "The story",
+          "body": "Fall made up 35.5% of all sightings from 2018 to 2022, the largest share of any season."
+        },
+        {
+          "id": "why",
+          "label": "Why it matters",
+          "body": "Shifting into fall changes where protection matters most and when people are most likely to see the whales from shore."
+        },
+        {
+          "id": "see",
+          "label": "See it",
+          "body": "November is the second-tallest bar on the chart.",
+          "chart": true
+        }
+      ]
+    },
+    {
+      "id": "month-11",
+      "version": 1,
+      "status": "draft",
+      "updatedAt": "2026-12-06",
+      "period": {
+        "kind": "month",
+        "month": 11,
+        "season": "winter",
+        "year": null
+      },
+      "title": "December: 74 whales",
+      "subtitle": "The year ends with a population that is still near its lowest point in 30 years.",
+      "sourceLabel": "Based on NOAA Fisheries",
+      "credits": [
+        {
+          "publisher": "NOAA Fisheries",
+          "title": "Killer Whale: Management",
+          "authors": "NOAA Fisheries",
+          "year": 2026,
+          "url": "https://www.fisheries.noaa.gov/species/killer-whale/management",
+          "role": "primary"
+        },
+        {
+          "publisher": "NOAA Fisheries",
+          "title": "Saving the Southern Resident Killer Whales",
+          "authors": "NOAA Fisheries",
+          "year": 2026,
+          "url": "https://www.fisheries.noaa.gov/west-coast/endangered-species-conservation/saving-southern-resident-killer-whales",
+          "role": "also"
+        }
+      ],
+      "image": {
+        "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Orcinus_orca_%2810.3897-BDJ.10.e76050%29_Figure_21.jpeg/960px-Orcinus_orca_%2810.3897-BDJ.10.e76050%29_Figure_21.jpeg",
+        "alt": "J pod mother J41 swimming with her calf J51",
+        "credit": "Karoline Cullen",
+        "license": "CC0",
+        "page": "https://commons.wikimedia.org/wiki/File:Orcinus_orca_(10.3897-BDJ.10.e76050)_Figure_21.jpeg"
+      },
+      "tabs": [
+        {
+          "id": "orcas",
+          "label": "The orcas",
+          "body": "The July 2025 census counted only 74 Southern Residents in three pods: J, K and L. The population reached 98 in 1995 and was 80 in 2001.\n\nIn December the whales come into the Salish Sea on about 14 days of an average month."
+        },
+        {
+          "id": "story",
+          "label": "The story",
+          "body": "The Southern Residents have been listed as endangered since 2005. NOAA names three main threats: vessel noise and disturbance, health and contaminants, and prey availability."
+        },
+        {
+          "id": "why",
+          "label": "Why it matters",
+          "body": "With so few whales, every birth and every death shifts the trend. The population’s recovery depends on more salmon, less noise and cleaner water."
+        },
+        {
+          "id": "see",
+          "label": "See it",
+          "body": "December averaged 14 whale days inland as the fall season tapers off.",
+          "chart": true
+        }
+      ]
     }
   ]
 }

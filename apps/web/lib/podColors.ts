@@ -3,7 +3,7 @@ import { POD_COLORS, type Track } from './year'
 export const PODS_COLORS_KEY = 'fin.podColors.v1'
 const HEX = /^#[0-9a-f]{6}$/i
 
-/** Pod colours saved in this browser (set from Settings), over the defaults. */
+/** Pod and track colours saved in this browser (set in Edit Styles), over the defaults. */
 export function loadPodColors(): Record<Track, string> {
   const colors = { ...POD_COLORS }
   try {
@@ -35,7 +35,7 @@ export function podColorsSnapshot(): Record<Track, string> {
 }
 export const podColorsServerSnapshot = () => POD_COLORS
 
-/** Re-read after Settings saves new colours (also fires for other tabs via 'storage'). */
+/** Re-read after Edit Styles saves new colours (also fires for other tabs via 'storage'). */
 export function subscribePodColors(fn: () => void): () => void {
   listeners.add(fn)
   window.addEventListener('storage', fn)
@@ -45,3 +45,18 @@ export function subscribePodColors(fn: () => void): () => void {
   }
 }
 export const notifyPodColorsChanged = () => listeners.forEach((fn) => fn())
+
+/** Save one pod or track colour (from Edit Styles) and tell every subscriber. */
+export function savePodColor(id: Track, color: string) {
+  if (!HEX.test(color)) return
+  try {
+    localStorage.setItem(PODS_COLORS_KEY, JSON.stringify({ ...loadPodColors(), [id]: color }))
+  } catch {}
+  notifyPodColorsChanged()
+}
+export function resetPodColors() {
+  try {
+    localStorage.removeItem(PODS_COLORS_KEY)
+  } catch {}
+  notifyPodColorsChanged()
+}

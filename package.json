@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "bun run --filter @fin/web dev",
     "build": "bun run --filter @fin/web build",
+    "build:preview": "bun run --filter @fin/web build:preview",
     "etl": "bun --cwd etl src/cli.ts",
     "test": "bun run --filter '*' test",
     "e2e": "bun run --filter @fin/web e2e"

@@ -1,12 +1,8 @@
 'use client'
-import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
+import type { Map as MLMap } from 'maplibre-gl'
 import { useEffect, useRef } from 'react'
-import type { SourceData } from '@/lib/geo'
-import { fullCollection } from '@/lib/mapData'
 import { THEMES, themeSource, themeThumb, type MapTheme } from '@/lib/mapTheme'
-import type { PathNode } from '@/lib/year'
-import { SEASONS } from '@/lib/year'
-import { swapBase, type MapTrack, type MapView } from './FinMap'
+import { swapBase, type MapView } from './FinMap'
 
 export type ThemePickerProps = {
   open: boolean
@@ -16,35 +12,19 @@ export type ThemePickerProps = {
   onClose: () => void
   /** where the main map is, so the preview opens there */
   getView?: () => MapView | null
-  tracks: MapTrack[]
-  nodes: Record<string, PathNode[]>
-  sightings: SourceData['sightings']
 }
 
-/** The map theme modal: slides down from the top, a live preview on the left, the themes on the right. */
-export function ThemePicker({ open, theme, onPick, onClose, getView, tracks, nodes, sightings }: ThemePickerProps) {
+/** The map theme modal: slides down from the top, a live preview of the base map on the left, the themes on the right. */
+export function ThemePicker({ open, theme, onPick, onClose, getView }: ThemePickerProps) {
   const sheetRef = useRef<HTMLElement>(null)
   const pmapEl = useRef<HTMLDivElement>(null)
   const pmap = useRef<MLMap | null>(null)
   const ready = useRef(false)
   const returnTo = useRef<HTMLElement | null>(null)
-  const live = useRef({ theme, tracks, nodes, sightings, getView, onClose })
+  const live = useRef({ theme, getView, onClose })
   useEffect(() => {
-    live.current = { theme, tracks, nodes, sightings, getView, onClose }
+    live.current = { theme, getView, onClose }
   })
-
-  const fillData = (map: MLMap) => {
-    const { tracks, nodes, sightings } = live.current
-    const ids = tracks.map((t) => t.id)
-    const color =
-      tracks.length === 0
-        ? '#ffffff'
-        : (['match', ['get', 'pod'], ...tracks.flatMap((t) => [t.id, t.color]), tracks[0]!.color] as unknown as string)
-    ;(map.getSource('path') as GeoJSONSource).setData(fullCollection(nodes, ids))
-    ;(map.getSource('dots') as GeoJSONSource).setData(sightings)
-    map.setPaintProperty('path', 'line-color', color)
-    map.setPaintProperty('glow', 'line-color', color)
-  }
 
   // open: remember focus, start the preview where the main map is
   useEffect(() => {
@@ -58,10 +38,7 @@ export function ThemePicker({ open, theme, onPick, onClose, getView, tracks, nod
     const view = live.current.getView?.() ?? null
     if (pmap.current) {
       if (view) pmap.current.jumpTo(view)
-      if (ready.current) {
-        swapBase(pmap.current, live.current.theme)
-        fillData(pmap.current)
-      }
+      if (ready.current) swapBase(pmap.current, live.current.theme)
     } else
       (async () => {
         let maplibregl: typeof import('maplibre-gl')
@@ -94,26 +71,8 @@ export function ThemePicker({ open, theme, onPick, onClose, getView, tracks, nod
         pmap.current = map
         map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
         map.on('load', () => {
-          const empty = { type: 'FeatureCollection' as const, features: [] }
-          map.addSource('path', { type: 'geojson', data: empty })
-          map.addSource('dots', { type: 'geojson', data: empty })
-          map.addLayer({ id: 'glow', type: 'line', source: 'path', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 12, 'line-opacity': 0.25, 'line-blur': 6 } })
-          map.addLayer({ id: 'path', type: 'line', source: 'path', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 3 } })
-          map.addLayer({
-            id: 'dots',
-            type: 'circle',
-            source: 'dots',
-            paint: {
-              'circle-radius': 4,
-              'circle-color': ['match', ['get', 's'], 0, SEASONS[0].color, 1, SEASONS[1].color, 2, SEASONS[2].color, SEASONS[3].color],
-              'circle-opacity': 0.55,
-              'circle-stroke-color': '#0a0807',
-              'circle-stroke-width': 1,
-            },
-          })
           ready.current = true
           swapBase(map, live.current.theme)
-          fillData(map)
         })
       })()
     const onKey = (e: KeyboardEvent) => {
@@ -177,7 +136,6 @@ export function ThemePicker({ open, theme, onPick, onClose, getView, tracks, nod
           </button>
         </header>
         <div className="preview">
-          <div className="plabel">{theme.name}</div>
           <div ref={pmapEl} className="pmap" />
         </div>
         <div className="picker">

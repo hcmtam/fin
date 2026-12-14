@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { PODS_COLORS_KEY, loadPodColors } from './podColors'
+import { PODS_COLORS_KEY, loadPodColors, resetPodColors, savePodColor } from './podColors'
 import { POD_COLORS } from './year'
 
 describe('loadPodColors', () => {
@@ -35,5 +35,16 @@ describe('podColorsSnapshot', () => {
     const b = podColorsSnapshot()
     expect(b).not.toBe(a)
     expect(b.J).toBe('#00ff00')
+  })
+})
+
+describe('savePodColor', () => {
+  beforeEach(() => localStorage.clear())
+  it('saves one colour, ignores non-hex, and resets', () => {
+    savePodColor('K', '#123456')
+    savePodColor('L', 'blue')
+    expect(loadPodColors()).toEqual({ ...POD_COLORS, K: '#123456' })
+    resetPodColors()
+    expect(loadPodColors()).toEqual(POD_COLORS)
   })
 })

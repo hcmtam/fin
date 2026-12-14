@@ -27,4 +27,8 @@ export function createYearStore(initial = 0): YearStore {
   }
 }
 
-export const yearStore: YearStore = createYearStore()
+/** Where the story opens and the intro sits: mid-January, the needle on the Jan label (a month's
+ *  label is at month + 0.5, as a tick click or arrow key puts it). */
+export const START_T = 0.5
+
+export const yearStore: YearStore = createYearStore(START_T)

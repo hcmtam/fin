@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boundsOf, cameraFor, monthBounds, seasonBounds } from './camera'
+import { MONTH_ZOOM, boundsOf, cameraFor, centerOf, monthBounds, podBounds, seasonBounds } from './camera'
 import type { PathNode } from './year'
 
 describe('cameraFor', () => {
@@ -71,5 +71,35 @@ describe('monthBounds', () => {
 
   it('is null for a month with no data', () => {
     expect(monthBounds(0, nodes, ['G'], [])).toBeNull()
+  })
+})
+
+describe('month camera', () => {
+  it('centres on the middle of the box at zoom 8', () => {
+    expect(MONTH_ZOOM).toBe(8)
+    expect(centerOf([[-124, 48], [-122, 49]])).toEqual([-123, 48.5])
+  })
+})
+
+describe('podBounds', () => {
+  const node = (pod: string, week: number, lon: number, lat: number): PathNode => ({ pod, week, n: 1, lon, lat })
+  // week 22.5 is June (month 5); week 30 is July
+  const nodes = { J: [node('J', 22.5, -123, 48), node('J', 30, -110, 30)], K: [node('K', 22.5, -100, 20)] }
+  const sightings = [
+    { m: 5, pod: 'J', at: [-124, 49] as [number, number] },
+    { m: 5, pod: null, at: [-130, 40] as [number, number] },
+    { m: 5, pod: 'K', at: [-80, 10] as [number, number] },
+  ]
+
+  it("frames only that pod's path and sightings in the month", () => {
+    expect(podBounds(5, 'J', nodes, sightings)).toEqual([[-124, 48], [-123, 49]])
+  })
+
+  it('falls back to the whole year when the pod has nothing that month', () => {
+    expect(podBounds(8, 'J', nodes, sightings)).toEqual([[-124, 30], [-110, 49]])
+  })
+
+  it('is null for a pod with no data at all', () => {
+    expect(podBounds(5, 'L', nodes, sightings)).toBeNull()
   })
 })

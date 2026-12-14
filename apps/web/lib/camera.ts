@@ -28,6 +28,11 @@ export function cameraOn(bounds: Bounds, viewport: { w: number }, reducedMotion:
 export const cameraFor = (season: Season, viewport: { w: number }, reducedMotion: boolean): Camera =>
   cameraOn(seasonBounds[season], viewport, reducedMotion)
 
+/** Zoom the map goes to for a month (ruler, cards, play): centred on that month's data. */
+export const MONTH_ZOOM = 8
+/** Middle of a box; the padding is symmetric, so this sits in the middle of the free space. */
+export const centerOf = ([[w, s], [e, n]]: Bounds): LngLat => [(w + e) / 2, (s + n) / 2]
+
 /** Smallest box the camera frames, in degrees, so one sighting doesn't zoom in to street level. */
 export const MIN_SPAN = 0.3
 
@@ -70,3 +75,13 @@ export function monthBounds(month: number, nodes: Record<string, PathNode[]>, id
 
 export const prefersReducedMotion = (): boolean =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+/**
+ * Where one pod was: its path nodes and sightings in the month, or over the whole year when it
+ * has none that month. Null when the pod has no data at all.
+ */
+export function podBounds(month: number, id: string, nodes: Record<string, PathNode[]>, sightings: MonthSighting[]): Bounds | null {
+  const own = sightings.filter((s) => s.pod === id)
+  const all: LngLat[] = [...(nodes[id] ?? []).map((n): LngLat => [n.lon, n.lat]), ...own.map((s) => s.at)]
+  return monthBounds(month, nodes, [id], own) ?? boundsOf(all)
+}

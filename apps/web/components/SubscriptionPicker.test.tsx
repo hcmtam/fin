@@ -3,9 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SubscriptionPicker, type PickerSource } from './SubscriptionPicker'
 
 const sources: PickerSource[] = [
-  { id: 'mock', name: 'Illustrative', color: '#fff', connected: true },
-  { id: 'gbif', name: 'GBIF', color: '#4fd1c5', connected: true },
-  { id: 'obis', name: 'OBIS', color: '#8cc2ff', connected: false },
+  { id: 'mock', name: 'Illustrative', color: '#fff' },
+  { id: 'gbif', name: 'GBIF', color: '#4fd1c5' },
+  { id: 'obis', name: 'OBIS', color: '#8cc2ff' },
 ]
 const selected = () => screen.getAllByRole('option').find((o) => o.getAttribute('aria-selected') === 'true')
 
@@ -20,9 +20,33 @@ describe('SubscriptionPicker', () => {
     expect(selected()).toHaveTextContent('Illustrative')
   })
 
-  it('marks sources that are not connected', () => {
-    render(<SubscriptionPicker sources={sources} onShow={() => {}} />)
-    expect(screen.getByRole('option', { name: /OBIS/ })).toHaveTextContent('· not connected')
+  it('starts on the source it is given, and steps on from there', () => {
+    const onShow = vi.fn()
+    render(<SubscriptionPicker sources={sources} onShow={onShow} initial={1} />)
+    expect(selected()).toHaveTextContent('GBIF')
+    const list = screen.getByRole('listbox')
+    fireEvent.keyDown(list, { key: 'ArrowDown' }) // opens
+    fireEvent.keyDown(list, { key: 'ArrowDown' })
+    expect(selected()).toHaveTextContent('OBIS')
+    act(() => vi.advanceTimersByTime(600))
+    expect(onShow).toHaveBeenCalledWith(2)
+  })
+
+  it('wraps round with only two sources (a production build: GBIF and OBIS)', () => {
+    const onShow = vi.fn()
+    render(<SubscriptionPicker sources={sources.slice(1)} onShow={onShow} />)
+    expect(screen.getAllByRole('option')).toHaveLength(2)
+    expect(screen.queryByText(/not connected/)).toBeNull()
+    const list = screen.getByRole('listbox')
+    fireEvent.keyDown(list, { key: 'ArrowDown' }) // opens
+    fireEvent.keyDown(list, { key: 'ArrowDown' })
+    expect(selected()).toHaveTextContent('OBIS')
+    fireEvent.keyDown(list, { key: 'ArrowDown' })
+    expect(selected()).toHaveTextContent('GBIF')
+    fireEvent.keyDown(list, { key: 'ArrowUp' })
+    expect(selected()).toHaveTextContent('OBIS')
+    act(() => vi.advanceTimersByTime(600))
+    expect(onShow).toHaveBeenLastCalledWith(1)
   })
 
   it('arrow keys open, step and wrap round', () => {

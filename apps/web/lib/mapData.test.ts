@@ -35,13 +35,15 @@ describe('drawnCollection', () => {
 })
 
 describe('dotsFilter', () => {
-  it('shows sightings up to the current whole month, for the given groups', () => {
-    expect(dotsFilter(4.7, ['J', 'K', 'L'])).toEqual([
+  it("shows only the ruler's season, for the given groups", () => {
+    expect(dotsFilter(6.7, ['J', 'K', 'L'])).toEqual([
       'all',
-      ['<=', ['get', 'm'], 4],
+      ['in', ['get', 'm'], ['literal', [5, 6, 7]]],
       ['any', ['==', ['typeof', ['get', 'pod']], 'null'], ['in', ['get', 'pod'], ['literal', ['J', 'K', 'L']]]],
     ])
-    expect(dotsFilter(11.999, [])[1]).toEqual(['<=', ['get', 'm'], 11])
+    // Winter spans the year end: Dec, Jan and Feb together
+    expect(dotsFilter(0.5, [])[1]).toEqual(['in', ['get', 'm'], ['literal', [0, 1, 11]]])
+    expect(dotsFilter(11.999, [])[1]).toEqual(['in', ['get', 'm'], ['literal', [0, 1, 11]]])
   })
 
   it('always keeps sightings that name no pod', () => {

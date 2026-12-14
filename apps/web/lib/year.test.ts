@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampT, countLabel, loopDelta, wrapT, drawnSegments, headAt, seasonOf, tapeOffset, weekToT, type PathNode } from './year'
+import { clampT, loopDelta, wrapT, drawnSegments, headAt, seasonMonths, seasonOf, seasonStart, tapeOffset, weekToT, type PathNode } from './year'
 
 const n = (week: number, lon: number, lat: number): PathNode => ({ pod: 'J', week, n: 1, lon, lat })
 
@@ -37,16 +37,6 @@ describe('year math', () => {
   })
 })
 
-describe('countLabel', () => {
-  it('shows pods when the data names them, else the total', () => {
-    expect(countLabel({ all: 5, by: { J: 3, K: 1, L: 0 } })).toBe('J 3 · K 1 · L 0')
-    expect(countLabel({ all: 7, by: { J: 0, K: 0, L: 0 } })).toBe('7 sightings')
-    expect(countLabel({ all: 0, by: { J: 0, K: 0, L: 0 } })).toBe('')
-    expect(countLabel({ all: 4, by: {} })).toBe('4 sightings')
-    expect(countLabel(undefined)).toBe('')
-  })
-})
-
 describe('routed paths', () => {
   const pt = (week: number, lon: number, inferred?: boolean): PathNode => ({ pod: 'G', week, n: 0, lon, lat: 0, inferred })
   // weeks 1 -> 3 (a gap) routed through two bends at fractional weeks
@@ -60,5 +50,39 @@ describe('routed paths', () => {
 
   it('the head moves along the bends by fractional week', () => {
     expect(headAt(route, weekToT(2))?.[0]).toBeCloseTo(1.5)
+  })
+})
+
+describe("the ruler's season", () => {
+  it('lists its months, Winter across the year end', () => {
+    expect(seasonMonths(6.5)).toEqual([5, 6, 7])
+    expect(seasonMonths(0.2)).toEqual([0, 1, 11])
+    expect(seasonMonths(11.5)).toEqual([0, 1, 11])
+  })
+
+  it('starts Spring in Mar, Summer in Jun, Fall in Sep, Winter in Dec', () => {
+    expect([2.5, 5.5, 8.5, 11.5, 0.5].map(seasonStart)).toEqual([2, 5, 8, 11, 11])
+  })
+
+  // a node in Jan, Mar, Jun, Jul and Dec; lon is the node's index
+  const ns: PathNode[] = [1, 10, 23, 30, 50].map((week, i) => ({ pod: 'J', week, n: 1, lon: i, lat: 0 }))
+
+  it("draws only the season's stretch, joined to the point before it", () => {
+    const segs = drawnSegments(ns, 7, 5)
+    expect(segs.flatMap((s) => s.coords).map(([x]) => x).slice(0, 3)).toEqual([1, 2, 3])
+    // the head is on its way from Jul to Dec
+    const head = segs.at(-1)!.coords.at(-1)!
+    expect(head[0]).toBeGreaterThan(3)
+    expect(head[0]).toBeLessThan(4)
+  })
+
+  it('wraps Winter round the year end: Dec, then Jan', () => {
+    const xs = drawnSegments(ns, 0.5, 11).flatMap((s) => s.coords).map(([x]) => x)
+    expect(xs.slice(0, 4)).toEqual([3, 4, 4, 0])
+    expect(xs).not.toContain(2)
+  })
+
+  it('without a start, still draws from the beginning of the year', () => {
+    expect(drawnSegments(ns, 7).flatMap((s) => s.coords)[0]).toEqual([0, 0])
   })
 })

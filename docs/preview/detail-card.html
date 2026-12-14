@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fin — sighting detail card</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+:root{--sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--glass:#14100eb8;--line:#ffffff38}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a0807;color:#fff;font-family:var(--sans)}
+button,a{font:inherit;color:inherit}
+#map{position:fixed;inset:0}
+.shade-top{position:fixed;top:0;left:0;right:0;height:120px;z-index:1;pointer-events:none;background:linear-gradient(#000000a0,#0000)}
+.top{z-index:20;display:flex;align-items:center;gap:14px;height:64px;padding:0 20px;position:fixed;top:0;left:0;right:0}
+.brand{font-size:19px;font-weight:700}
+.hint{font-size:13px;opacity:.7}
+.key{position:fixed;z-index:20;left:20px;top:76px;display:flex;gap:14px;font-size:12px;padding:8px 12px;border-radius:999px;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line)}
+.key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+
+.ruler{z-index:31;height:170px;position:fixed;bottom:0;left:0;right:0;overflow:hidden;pointer-events:none}
+.rbg{position:absolute;inset:0;background:linear-gradient(#0a080700 0%,#0a080747 38%,#0a08079e 68%,#0a0807d1 100%)}
+.tape{display:flex;position:absolute;top:0;bottom:0;left:50%;transform:translateX(-910px)}
+.tape::before{content:"";background:repeating-linear-gradient(90deg,#fff6 0 1px,#0000 1px 12px);height:14px;position:absolute;bottom:0;left:0;right:0}
+.tick{width:140px;flex:0 0 auto;display:flex;flex-direction:column-reverse;align-items:center;padding:0 10px 40px;position:relative;font-size:15px;opacity:.72}
+.tick::before{content:"";background:#ffffffbf;width:1px;height:30px;position:absolute;bottom:0;left:50%}
+.tick.cur{opacity:1;font-weight:700}
+.needle{background:#fff;width:2px;height:34px;margin-left:-1px;position:absolute;bottom:0;left:50%;box-shadow:#fffc 0 0 12px}
+.ruler-mode{position:fixed;z-index:35;right:19px;bottom:124px;display:flex;padding:3px;border-radius:999px;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line)}
+.ruler-mode button{border:0;background:transparent;padding:6px 14px;border-radius:999px;cursor:pointer;font:700 12px/1.2 var(--sans);opacity:.6}
+.ruler-mode button[aria-pressed=true]{background:#ffffff26;opacity:1}
+
+/* the clicked sighting blinks: effects to choose from (.fx-*); --dur is one cycle, delays are fractions of it */
+.fx-ripple{--dur:1.8s}.fx-heartbeat{--dur:1.4s}.fx-rippleheart{--dur:1.4s}
+.star{position:relative;width:44px;height:44px;pointer-events:none}
+.star>*{position:absolute;display:none}
+.star .glow{inset:12px;border-radius:50%;background:radial-gradient(#fff 0 25%,#ffe9a8aa 45%,#ffcf5a00 70%)}
+.star .core{inset:18px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff}
+.star .ring{inset:16px;border-radius:50%;border:2px solid #fff}
+
+/* 2 Ripple: sonar rings spread from a bright dot */
+.fx-ripple .core,.fx-ripple .ring{display:block}
+.fx-ripple .ring{animation:ripple var(--dur) ease-out infinite}
+.fx-ripple .ring.b{animation-delay:calc(var(--dur) * .5)}
+@keyframes ripple{0%{transform:scale(1);opacity:.9}100%{transform:scale(3.4);opacity:0}}
+
+/* 4 Heartbeat: the glow beats once, then rests */
+.fx-heartbeat .glow,.fx-heartbeat .core{display:block}
+.fx-heartbeat .glow{animation:beat var(--dur) ease-in-out infinite}
+@keyframes beat{0%,50%,100%{transform:scale(.8);opacity:.6}18%{transform:scale(1.6);opacity:1}}
+
+/* 6 Ripple + Heartbeat: the glow beats once and sends out a ring */
+.fx-rippleheart .glow,.fx-rippleheart .core,.fx-rippleheart .ring{display:block}
+.fx-rippleheart .glow{animation:beat var(--dur) ease-in-out infinite}
+.fx-rippleheart .ring{animation:ripple var(--dur) ease-out infinite;animation-delay:calc(var(--dur) * .05)}
+.fx-rippleheart .ring.b{display:none}
+
+@media (prefers-reduced-motion:reduce){.star *{animation:none!important}}
+
+/* effect picker (preview only) */
+.fxpick{position:fixed;z-index:20;left:20px;top:118px;display:flex;flex-direction:column;gap:6px}
+.fxpick .lbl{font-size:12px;opacity:.6}
+.fxpick .seg{display:flex;padding:3px;border-radius:999px;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line);width:max-content}
+.fxpick button{border:0;background:transparent;padding:6px 12px;border-radius:999px;cursor:pointer;font:700 12px/1.2 var(--sans);opacity:.6}
+.fxpick button[aria-pressed=true]{background:#ffffff26;opacity:1}
+.fxpick button:focus-visible{outline:2px solid #fffc;outline-offset:2px}
+.fxcfg{display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:999px;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line);width:max-content;font-size:12px}
+.fxcfg input{width:160px;accent-color:#fff}
+.fxcfg output{font-weight:700;min-width:36px;font-variant-numeric:tabular-nums}
+.fxcfg button{padding:4px 10px;background:#ffffff1f}
+@media (max-width:720px){.fxcfg{width:auto}.fxcfg input{flex:1;width:auto}.fxpick{left:10px;right:10px;top:64px}.fxpick .seg{flex-wrap:wrap;width:auto;border-radius:16px}}
+
+/* the detail card */
+.card{position:fixed;z-index:40;right:19px;bottom:170px;width:320px;max-height:calc(100% - 250px);overflow:auto;border-radius:16px;
+  background:var(--glass);backdrop-filter:blur(18px);border:1px solid var(--line);box-shadow:0 12px 40px #0008;
+  transform:translateY(16px);opacity:0;pointer-events:none;transition:transform .25s cubic-bezier(.2,.8,.3,1),opacity .2s}
+.card.open{transform:none;opacity:1;pointer-events:auto}
+.card .close{position:absolute;z-index:2;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:0;background:#0009;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.card .close:focus-visible,.card a:focus-visible,.thumbs button:focus-visible{outline:2px solid #fffc;outline-offset:2px}
+.photo[hidden]{display:none}
+.card.nophoto .body{padding-right:48px}
+.photo{position:relative;aspect-ratio:4/3;background:#ffffff10;overflow:hidden;border-radius:16px 16px 0 0}
+.photo img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .3s}
+.photo img.in{opacity:1}
+.photo.skel::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#0000 30%,#ffffff18 50%,#0000 70%);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{from{background-position:150% 0}to{background-position:-50% 0}}
+.thumbs{display:flex;gap:6px;padding:8px 14px 0}
+.thumbs button{width:44px;height:44px;padding:0;border-radius:8px;overflow:hidden;border:2px solid transparent;background:#ffffff10;cursor:pointer}
+.thumbs button[aria-pressed=true]{border-color:#fff}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.body{padding:12px 16px 16px}
+.date{font-size:20px;font-weight:700}
+.place{font-size:14px;opacity:.8;margin-top:2px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0 0;font-size:12px}
+dt{opacity:.55}dd{margin:0}
+.credit{font-size:11px;opacity:.6;margin-top:12px;line-height:1.4}
+.link{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:13px;font-weight:700;text-decoration:none;padding:7px 12px;border-radius:999px;background:#ffffff1f}
+.link:hover{background:#ffffff33}
+.link[hidden]{display:none}
+.err{font-size:12px;color:#ffb4a0;margin-top:8px}
+.err button{background:none;border:0;text-decoration:underline;cursor:pointer;padding:0}
+@media (max-width:720px){.card{left:10px;right:10px;width:auto;max-height:calc(100% - 240px)}.key{display:none}.ruler-mode{right:10px}.tick{width:96px}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="shade-top"></div>
+<header class="top"><div class="brand">Fin</div><div class="hint">Click a sighting dot</div></header>
+<div class="fxpick"><div class="lbl">Blink effect</div><div class="seg" role="group" aria-label="Blink effect" id="fxpick">
+  <button data-fx="ripple" aria-pressed="true">2 Ripple</button><button data-fx="heartbeat" aria-pressed="false">4 Heartbeat</button><button data-fx="rippleheart" aria-pressed="false">6 Ripple + Heartbeat</button>
+</div>
+<div class="fxcfg"><label for="dur">Animation time</label><input type="range" id="dur" min="0.4" max="5" step="0.1" value="1.8"><output id="durOut" for="dur">1.8s</output><button id="durReset" title="Back to this effect's default">Reset</button></div>
+</div>
+<div class="key"><span><i style="background:#ffcf5a"></i>iNaturalist (photo)</span><span><i style="background:#8cc2ff"></i>Other source</span></div>
+
+<div class="ruler" aria-hidden="true"><div class="rbg"></div><div class="tape"><div class="tick">Jan</div><div class="tick">Feb</div><div class="tick">Mar</div><div class="tick">Apr</div><div class="tick">May</div><div class="tick">Jun</div><div class="tick cur">Jul</div><div class="tick">Aug</div><div class="tick">Sep</div><div class="tick">Oct</div><div class="tick">Nov</div><div class="tick">Dec</div></div><div class="needle"></div></div>
+<div class="ruler-mode" role="group" aria-label="Ruler"><button aria-pressed="true">Seasons</button><button aria-pressed="false">Year by year</button></div>
+
+<aside class="card" id="card" role="dialog" aria-label="Sighting details" inert>
+  <button class="close" id="close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="photo" id="photo"></div>
+  <div class="thumbs" id="thumbs"></div>
+  <div class="body">
+    <div class="date" id="date"></div>
+    <div class="place" id="place"></div>
+    <dl id="facts"></dl>
+    <div class="credit" id="credit"></div>
+    <div id="err"></div>
+    <a class="link" id="link" target="_blank" rel="noopener" hidden></a>
+  </div>
+</aside>
+
+<script>
+// 160 real rows from the GBIF CSV (2022+): [lon, lat, date, province, country, occurrenceID, license]
+const ROWS = [[-123.5945,48.8573,"2025-07-16","British Columbia","CA","https://www.inaturalist.org/observations/327705697","CC_BY_NC_4_0"],[-126.6485,50.5531,"2022-08-07","British Columbia","CA","https://www.inaturalist.org/observations/130104807","CC_BY_NC_4_0"],[-123.3094,48.3961,"2023-09-04","British Columbia","CA","https://www.inaturalist.org/observations/181861437","CC0_1_0"],[-122.9409,49.3041,"2026-06-08","British Columbia","CA","https://www.inaturalist.org/observations/377082017","CC_BY_NC_4_0"],[-123.2962,49.131,"2024-10-24","British Columbia","CA","https://www.inaturalist.org/observations/248975243","CC_BY_NC_4_0"],[-123.3665,48.78,"2022-04-02","British Columbia","CA","https://www.inaturalist.org/observations/110727570","CC_BY_NC_4_0"],[-123.7368,49.0847,"2024-06-01","British Columbia","CA","https://www.inaturalist.org/observations/222496028","CC_BY_NC_4_0"],[-123.525,48.3082,"2022-10-02","British Columbia","CA","https://www.inaturalist.org/observations/139464967","CC0_1_0"],[-123.2629,48.4524,"2026-09-01","British Columbia","CA","https://www.inaturalist.org/observations/396479778","CC_BY_NC_4_0"],[-123.2374,49.5596,"2022-02-21","British Columbia","CA","https://www.inaturalist.org/observations/108538603","CC_BY_NC_4_0"],[-127.8024,51.0851,"2026-10-03","","CA","https://www.inaturalist.org/observations/411449790","CC_BY_NC_4_0"],[-126.8717,49.0071,"2024-05-30","","CA","https://www.inaturalist.org/observations/225250568","CC_BY_NC_4_0"],[-126.7736,50.6345,"2025-09-12","British Columbia","CA","https://www.inaturalist.org/observations/318048872","CC_BY_NC_4_0"],[-123.6839,49.3586,"2023-08-03","","CA","https://www.inaturalist.org/observations/179258995","CC_BY_NC_4_0"],[-123.3223,49.0952,"2025-07-19","British Columbia","CA","https://www.inaturalist.org/observations/327712496","CC_BY_NC_4_0"],[-124.1988,49.3011,"2026-03-23","British Columbia","CA","https://www.inaturalist.org/observations/345111721","CC_BY_NC_4_0"],[-123.887,49.1773,"2024-06-20","British Columbia","CA","https://www.inaturalist.org/observations/225586517","CC_BY_NC_4_0"],[-126.8309,50.6592,"2023-09-10","British Columbia","CA","https://www.inaturalist.org/observations/182820402","CC_BY_NC_4_0"],[-123.3743,49.4155,"2023-07-15","British Columbia","CA","https://www.inaturalist.org/observations/180222371","CC_BY_NC_4_0"],[-123.5213,49.3528,"2024-06-16","British Columbia","CA","https://www.inaturalist.org/observations/224289266","CC_BY_NC_4_0"],[-123.2666,49.4159,"2024-06-14","British Columbia","CA","https://www.inaturalist.org/observations/243896728","CC_BY_NC_4_0"],[-124.3701,49.3814,"2026-06-07","British Columbia","CA","https://www.inaturalist.org/observations/370974836","CC_BY_NC_4_0"],[-123.3245,48.4057,"2025-11-23","British Columbia","CA","https://www.inaturalist.org/observations/328480723","CC_BY_NC_4_0"],[-127.1078,50.62,"2026-05-12","British Columbia","CA","https://www.inaturalist.org/observations/371009739","CC_BY_4_0"],[-125.2801,48.8067,"2024-02-05","British Columbia","CA","https://www.inaturalist.org/observations/198533680","CC0_1_0"],[-123.3202,48.3774,"2024-10-01","British Columbia","CA","https://www.inaturalist.org/observations/245112982","CC0_1_0"],[-125.1695,50.4002,"2026-09-07","British Columbia","CA","https://www.inaturalist.org/observations/412423760","CC_BY_NC_4_0"],[-77.6646,72.785,"2026-08-28","Nunavut","CA","https://www.inaturalist.org/observations/395313690","CC_BY_NC_4_0"],[-123.4735,48.9112,"2026-05-20","British Columbia","CA","https://www.inaturalist.org/observations/365140244","CC_BY_NC_4_0"],[-83.613,73.9911,"2022-08-11","","CA","https://www.inaturalist.org/observations/130819601","CC_BY_NC_4_0"],[-123.3184,48.407,"2026-09-09","British Columbia","CA","https://www.inaturalist.org/observations/402365617","CC_BY_NC_4_0"],[-127.8807,51.7655,"2025-06-02","British Columbia","CA","https://www.inaturalist.org/observations/288652585","CC_BY_4_0"],[-123.5087,48.3816,"2026-10-03","British Columbia","CA","https://www.inaturalist.org/observations/405632660","CC_BY_NC_4_0"],[-123.6234,48.3264,"2025-09-12","British Columbia","CA","https://www.inaturalist.org/observations/313630607","CC_BY_NC_4_0"],[-125.2504,50.0334,"2024-06-21","British Columbia","CA","https://www.inaturalist.org/observations/225674730","CC_BY_NC_4_0"],[-56.4042,48.2314,"2022-07-12","Newfoundland and Labrador","CA","https://www.inaturalist.org/observations/127835881","CC_BY_4_0"],[-123.4321,49.2645,"2024-09-27","","CA","https://www.inaturalist.org/observations/245072922","CC_BY_NC_4_0"],[-123.4503,48.3183,"2024-09-05","","CA","https://www.inaturalist.org/observations/240035546","CC0_1_0"],[-123.3415,48.3852,"2024-06-28","British Columbia","CA","https://www.inaturalist.org/observations/243895631","CC_BY_NC_4_0"],[-123.9279,49.2276,"2022-12-14","British Columbia","CA","https://www.inaturalist.org/observations/144387668","CC0_1_0"],[-124.1843,49.317,"2024-07-12","British Columbia","CA","https://www.inaturalist.org/observations/233196875","CC_BY_NC_4_0"],[-123.6913,49.1802,"2026-06-15","British Columbia","CA","https://www.inaturalist.org/observations/374974847","CC_BY_NC_4_0"],[-123.9232,49.2475,"2024-09-01","British Columbia","CA","https://www.inaturalist.org/observations/250470114","CC_BY_NC_4_0"],[-123.8662,49.1953,"2026-07-27","British Columbia","CA","https://www.inaturalist.org/observations/385717619","CC_BY_NC_4_0"],[-124.2096,48.3934,"2026-08-27","","CA","https://www.inaturalist.org/observations/405806933","CC_BY_NC_4_0"],[-123.7024,48.9856,"2026-06-23","British Columbia","CA","https://www.inaturalist.org/observations/375565031","CC_BY_NC_4_0"],[-123.2557,49.5483,"2024-05-15","British Columbia","CA","https://www.inaturalist.org/observations/216874480","CC_BY_NC_4_0"],[-123.7774,49.357,"2025-06-08","","CA","https://www.inaturalist.org/observations/336690218","CC_BY_NC_4_0"],[-123.3112,49.0392,"2025-10-08","","CA","https://www.inaturalist.org/observations/320793612","CC_BY_NC_4_0"],[-125.8279,48.969,"2024-08-17","","CA","https://www.inaturalist.org/observations/236509231","CC_BY_NC_4_0"],[-123.6769,48.9225,"2024-07-10","British Columbia","CA","https://www.inaturalist.org/observations/243707705","CC_BY_NC_4_0"],[-123.3664,48.5722,"2023-09-03","British Columbia","CA","https://www.inaturalist.org/observations/181671753","CC0_1_0"],[-123.314,48.8607,"2024-10-04","British Columbia","CA","https://www.inaturalist.org/observations/245693619","CC_BY_NC_4_0"],[-125.8338,49.25,"2023-01-15","British Columbia","CA","https://www.inaturalist.org/observations/146660001","CC_BY_NC_4_0"],[-123.5377,48.3017,"2024-10-03","British Columbia","CA","https://www.inaturalist.org/observations/254745639","CC_BY_NC_4_0"],[-123.3579,48.5141,"2023-09-24","British Columbia","CA","https://www.inaturalist.org/observations/184752994","CC_BY_NC_4_0"],[-66.4506,44.7097,"2022-09-10","","CA","https://www.inaturalist.org/observations/135299781","CC_BY_NC_4_0"],[-123.2606,49.4882,"2024-07-08","British Columbia","CA","https://www.inaturalist.org/observations/243707726","CC_BY_NC_4_0"],[-127.9396,52.3308,"2022-09-14","British Columbia","CA","https://www.inaturalist.org/observations/135871651","CC0_1_0"],[-123.7637,49.2982,"2025-07-21","","CA","https://www.inaturalist.org/observations/327725215","CC_BY_NC_4_0"],[-126.4602,49.3946,"2025-03-17","British Columbia","CA","https://www.inaturalist.org/observations/265985123","CC0_1_0"],[-54.7933,52.2282,"2026-09-28","","CA","https://www.inaturalist.org/observations/404766338","CC_BY_4_0"],[-124.7298,49.4673,"2023-07-03","British Columbia","CA","https://www.inaturalist.org/observations/304903615","CC_BY_NC_4_0"],[-123.4038,48.6917,"2022-03-14","British Columbia","CA","https://www.inaturalist.org/observations/108608694","CC_BY_NC_4_0"],[-123.3416,48.7812,"2026-05-08","British Columbia","CA","https://www.inaturalist.org/observations/359641636","CC_BY_NC_4_0"],[-123.3084,48.8714,"2025-04-20","British Columbia","CA","https://www.inaturalist.org/observations/272069371","CC_BY_NC_4_0"],[-123.3243,48.8264,"2023-09-10","British Columbia","CA","https://www.inaturalist.org/observations/183155424","CC_BY_NC_4_0"],[-123.1392,49.3147,"2023-02-10","British Columbia","CA","https://www.inaturalist.org/observations/149465351","CC_BY_NC_4_0"],[-123.7958,48.9706,"2023-03-25","British Columbia","CA","https://www.inaturalist.org/observations/152463757","CC_BY_4_0"],[-123.572,49.0321,"2026-07-02","British Columbia","CA","https://www.inaturalist.org/observations/381444470","CC_BY_NC_4_0"],[-123.6723,49.063,"2025-09-10","British Columbia","CA","https://www.inaturalist.org/observations/337719652","CC_BY_NC_4_0"],[-123.2838,49.3827,"2023-02-04","British Columbia","CA","https://www.inaturalist.org/observations/148117938","CC_BY_4_0"],[-123.5465,48.2813,"2025-09-10","British Columbia","CA","https://www.inaturalist.org/observations/313225521","CC_BY_NC_4_0"],[-126.719,50.5958,"2025-07-23","British Columbia","CA","https://www.inaturalist.org/observations/300554661","CC_BY_NC_4_0"],[-123.1414,49.3169,"2026-05-03","British Columbia","CA","https://www.inaturalist.org/observations/377078530","CC_BY_NC_4_0"],[-123.3345,48.813,"2026-09-06","British Columbia","CA","https://www.inaturalist.org/observations/398016762","CC_BY_NC_4_0"],[-125.9638,49.1714,"2024-06-16","British Columbia","CA","https://www.inaturalist.org/observations/223339965","CC_BY_NC_4_0"],[-123.5097,49.3464,"2024-05-12","British Columbia","CA","https://www.inaturalist.org/observations/220595616","CC_BY_NC_4_0"],[-123.1213,48.8038,"2026-08-09","British Columbia","CA","https://www.inaturalist.org/observations/389904023","CC_BY_NC_4_0"],[-123.3614,48.7695,"2025-01-24","British Columbia","CA","https://www.inaturalist.org/observations/259463468","CC_BY_NC_4_0"],[-123.3924,48.6477,"2026-09-03","British Columbia","CA","https://www.inaturalist.org/observations/397064775","CC_BY_NC_4_0"],[-123.8577,49.2141,"2024-08-21","British Columbia","CA","https://www.inaturalist.org/observations/243748002","CC_BY_NC_4_0"],[-123.699,49.1847,"2026-05-31","British Columbia","CA","https://www.inaturalist.org/observations/368148531","CC_BY_NC_4_0"],[-123.4465,48.4314,"2026-08-19","British Columbia","CA","https://www.inaturalist.org/observations/409370529","CC_BY_NC_4_0"],[-126.6346,50.5229,"2025-06-28","British Columbia","CA","https://www.inaturalist.org/observations/293762089","CC_BY_NC_4_0"],[-123.4961,48.3627,"2024-09-05","British Columbia","CA","https://www.inaturalist.org/observations/240092344","CC_BY_NC_4_0"],[-123.2083,48.835,"2024-08-20","British Columbia","CA","https://www.inaturalist.org/observations/243747998","CC_BY_NC_4_0"],[-122.9409,49.3041,"2026-06-08","British Columbia","CA","https://www.inaturalist.org/observations/377082016","CC_BY_NC_4_0"],[-123.3508,48.7922,"2026-09-21","British Columbia","CA","https://www.inaturalist.org/observations/402398779","CC_BY_4_0"],[-123.1289,48.8166,"2022-04-13","British Columbia","CA","https://www.inaturalist.org/observations/111752643","CC_BY_NC_4_0"],[-123.3313,49.5683,"2026-09-21","British Columbia","CA","https://www.inaturalist.org/observations/402375371","CC_BY_NC_4_0"],[-123.2597,49.452,"2024-08-25","British Columbia","CA","https://www.inaturalist.org/observations/248497054","CC_BY_NC_4_0"],[-123.7612,49.3697,"2022-08-29","","CA","https://www.inaturalist.org/observations/132894853","CC_BY_NC_4_0"],[-123.9988,49.2493,"2025-03-31","British Columbia","CA","https://www.inaturalist.org/observations/269832200","CC_BY_NC_4_0"],[-129.0253,52.6256,"2025-07-25","British Columbia","CA","https://www.inaturalist.org/observations/304851051","CC_BY_NC_4_0"],[-123.6826,48.385,"2024-03-31","British Columbia","CA","https://www.inaturalist.org/observations/207248314","CC_BY_NC_4_0"],[-123.1853,48.7636,"2025-07-23","British Columbia","CA","https://www.inaturalist.org/observations/327439634","CC_BY_NC_4_0"],[-123.9471,48.2996,"2026-09-27","","CA","https://www.inaturalist.org/observations/405384752","CC_BY_4_0"],[-123.6821,49.3686,"2025-04-07","","CA","https://www.inaturalist.org/observations/282535536","CC_BY_NC_4_0"],[-123.2898,48.8832,"2026-11-05","British Columbia","CA","https://www.inaturalist.org/observations/412996453","CC_BY_NC_4_0"],[-130.0945,52.2431,"2026-08-12","","CA","https://www.inaturalist.org/observations/390922883","CC_BY_NC_4_0"],[-123.4435,48.8764,"2026-07-10","British Columbia","CA","https://www.inaturalist.org/observations/381444386","CC_BY_NC_4_0"],[-123.9702,49.3765,"2022-05-10","","CA","https://www.inaturalist.org/observations/123180221","CC_BY_NC_4_0"],[-123.5645,49.3556,"2023-09-24","British Columbia","CA","https://www.inaturalist.org/observations/185053446","CC_BY_NC_4_0"],[-124.4076,48.5914,"2026-09-27","","CA","https://www.inaturalist.org/observations/405575779","CC_BY_NC_4_0"],[-123.3523,48.8526,"2026-02-27","British Columbia","CA","https://www.inaturalist.org/observations/340524908","CC_BY_NC_4_0"],[-124.2309,49.3283,"2023-10-06","British Columbia","CA","https://www.inaturalist.org/observations/243708673","CC_BY_NC_4_0"],[-126.7077,50.6935,"2025-06-18","British Columbia","CA","https://www.inaturalist.org/observations/295780153","CC0_1_0"],[-123.5508,49.2278,"2025-09-22","","CA","https://www.inaturalist.org/observations/315847558","CC_BY_NC_4_0"],[-123.5017,49.2104,"2026-05-17","","CA","https://www.inaturalist.org/observations/365129675","CC_BY_NC_4_0"],[-123.4919,48.3953,"2026-09-27","British Columbia","CA","https://www.inaturalist.org/observations/404251464","CC_BY_NC_4_0"],[-126.4663,49.3947,"2025-03-01","British Columbia","CA","https://www.inaturalist.org/observations/263898227","CC_BY_4_0"],[-123.7983,48.987,"2025-05-11","British Columbia","CA","https://www.inaturalist.org/observations/281549142","CC_BY_NC_4_0"],[-123.7287,49.0517,"2024-09-11","British Columbia","CA","https://www.inaturalist.org/observations/252182541","CC_BY_NC_4_0"],[-123.4445,49.308,"2026-06-24","British Columbia","CA","https://www.inaturalist.org/observations/375568428","CC_BY_NC_4_0"],[-123.4207,49.5293,"2024-08-28","British Columbia","CA","https://www.inaturalist.org/observations/248503024","CC_BY_NC_4_0"],[-123.6845,49.3605,"2024-06-26","","CA","https://www.inaturalist.org/observations/227141546","CC_BY_NC_4_0"],[-123.308,48.876,"2024-03-04","British Columbia","CA","https://www.inaturalist.org/observations/201287045","CC_BY_NC_4_0"],[-123.4321,49.2645,"2024-09-27","","CA","https://www.inaturalist.org/observations/245072916","CC_BY_NC_4_0"],[-125.8654,49.2038,"2022-06-21","British Columbia","CA","https://www.inaturalist.org/observations/122901699","CC_BY_NC_4_0"],[-126.0451,49.2684,"2023-06-15","British Columbia","CA","https://www.inaturalist.org/observations/167649989","CC_BY_NC_4_0"],[-123.6917,49.2118,"2026-06-14","","CA","https://www.inaturalist.org/observations/381444703","CC_BY_NC_4_0"],[-123.3443,48.86,"2024-04-01","British Columbia","CA","https://www.inaturalist.org/observations/205110126","CC_BY_NC_4_0"],[-123.3389,48.794,"2025-08-28","British Columbia","CA","https://www.inaturalist.org/observations/309850995","CC_BY_NC_4_0"],[-123.8577,49.2141,"2024-08-21","British Columbia","CA","https://www.inaturalist.org/observations/237232454","CC_BY_NC_4_0"],[-123.3468,49.4195,"2025-07-18","British Columbia","CA","https://www.inaturalist.org/observations/327709850","CC_BY_NC_4_0"],[-126.8504,50.5514,"2024-08-17","British Columbia","CA","https://www.inaturalist.org/observations/236299608","CC_BY_NC_4_0"],[-123.3062,48.8686,"2025-10-14","British Columbia","CA","https://www.inaturalist.org/observations/320921084","CC_BY_NC_4_0"],[-123.4452,48.7604,"2024-02-18","British Columbia","CA","https://www.inaturalist.org/observations/199727728","CC_BY_NC_4_0"],[-123.9801,49.4684,"2025-06-04","British Columbia","CA","https://www.inaturalist.org/observations/286908842","CC_BY_NC_4_0"],[-126.0694,49.1854,"2023-08-24","British Columbia","CA","https://www.inaturalist.org/observations/180782207","CC_BY_NC_4_0"],[-123.209,49.3043,"2025-03-01","British Columbia","CA","https://www.inaturalist.org/observations/265069891","CC_BY_NC_4_0"],[-124.0915,49.3056,"2026-07-10","British Columbia","CA","https://www.inaturalist.org/observations/413394751","CC_BY_NC_4_0"],[-123.2211,48.434,"2022-05-28","British Columbia","CA","https://www.inaturalist.org/observations/138436361","CC_BY_NC_4_0"],[-124.2048,49.4057,"2025-05-01","British Columbia","CA","https://www.inaturalist.org/observations/278513766","CC_BY_NC_4_0"],[-123.608,49.0972,"2024-07-29","British Columbia","CA","https://www.inaturalist.org/observations/248127764","CC_BY_NC_4_0"],[-126.8558,50.6882,"2022-08-12","British Columbia","CA","https://www.inaturalist.org/observations/132216971","CC_BY_NC_4_0"],[-123.4247,49.1423,"2026-06-14","","CA","https://www.inaturalist.org/observations/374971800","CC_BY_NC_4_0"],[-77.7062,72.7672,"2026-08-28","Nunavut","CA","https://www.inaturalist.org/observations/396483099","CC_BY_4_0"],[-123.4073,48.83,"2025-04-07","British Columbia","CA","https://www.inaturalist.org/observations/269834307","CC_BY_NC_4_0"],[-125.2551,50.049,"2024-05-24","","CA","516937","CC0_1_0"],[-123.1396,49.316,"2025-05-29","","CA","551911","CC0_1_0"],[-123.3796,48.391,"2023-09-19","","CA","390395","CC0_1_0"],[-123.4287,48.3697,"2024-07-01","","CA","471632","CC0_1_0"],[-66.6255,44.6418,"2023-07-22","","CA","373331","CC0_1_0"],[-123.7094,48.3254,"2023-07-03","","CA","612453","CC0_1_0"],[-126.6061,50.4904,"2022-07-16","","CA","306425","CC0_1_0"],[-123.4877,48.3564,"2022-09-16","","CA","501152","CC0_1_0"],[-127.8199,51.1605,"2026-08-26","","CA","698960","CC0_1_0"],[-123.4465,48.3254,"2024-07-07","","CA","475649","CC0_1_0"],[-123.2534,49.3966,"2026-06-27","","CA","689824","CC0_1_0"],[-123.383,48.3922,"2023-09-19","","CA","390397","CC0_1_0"],[-123.6329,49.137,"2026-07-13","","CA","688345","CC0_1_0"],[-126.825,50.563,"2025-08-18","","CA","579490","CC0_1_0"],[-123.4216,49.334,"2025-12-29","","CA","624121","CC0_1_0"],[-123.5225,49.3057,"2024-06-17","","CA","467731","CC0_1_0"],[-126.7596,50.616,"2025-08-15","British Columbia (BC)","CA","https://observation.org/observation/369126264","CC_BY_NC_4_0"],[-123.4,48.35,"2025-11-07","","CA","608818","CC0_1_0"],[-123.4465,48.3254,"2024-07-07","","CA","475650","CC0_1_0"],[-123.3942,48.412,"2024-06-27","","CA","472662","CC0_1_0"]]
+// every row here comes from the GBIF subscription (its name as in the app's subscription picker)
+const SUBSCRIPTION = 'GBIF'
+const INAT = /inaturalist\.(?:org|ca)\/observations\/(\d+)/
+const features = ROWS.map(([lon, lat, date, prov, cc, occ, lic], i) => {
+  const m = INAT.exec(occ)
+  return { type:'Feature', id:i, properties:{ i, inat: m ? +m[1] : 0 }, geometry:{ type:'Point', coordinates:[lon, lat] } }
+})
+
+const map = new maplibregl.Map({
+  container:'map', bounds:[[-127, 48], [-122.6, 51.8]], fitBoundsOptions:{ padding: innerWidth > 720 ? { top:90, bottom:190, left:40, right:360 } : { top:80, bottom:190, left:20, right:20 } }, attributionControl:{ compact:true }, dragRotate:false, pitchWithRotate:false,
+  style:{ version:8, sources:{ base:{ type:'raster', tiles:['https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}@2x.png'], tileSize:512,
+    attribution:'© <a href="https://stadiamaps.com/">Stadia Maps</a> © <a href="https://openmaptiles.org/">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Photos © iNaturalist observers' } },
+    layers:[{ id:'bg', type:'background', paint:{'background-color':'#0a0807'} },{ id:'base', type:'raster', source:'base' }] },
+})
+map.on('load', () => {
+  map.addSource('dots', { type:'geojson', data:{ type:'FeatureCollection', features } })
+  map.addLayer({ id:'dots', type:'circle', source:'dots', paint:{
+    'circle-radius':['case', ['boolean', ['feature-state', 'hover'], false], 7, 5], 'circle-opacity':.9, 'circle-stroke-color':'#0a0807', 'circle-stroke-width':1,
+    'circle-color':['case', ['>', ['get','inat'], 0], '#ffcf5a', '#8cc2ff'] } })
+  let hover = null
+  map.on('mousemove', 'dots', (e) => {
+    map.getCanvas().style.cursor = 'pointer'
+    const id = e.features[0].id
+    if (hover !== null && hover !== id) map.setFeatureState({ source:'dots', id:hover }, { hover:false })
+    hover = id; map.setFeatureState({ source:'dots', id }, { hover:true })
+  })
+  map.on('mouseleave', 'dots', () => { map.getCanvas().style.cursor = ''; if (hover !== null) map.setFeatureState({ source:'dots', id:hover }, { hover:false }); hover = null })
+  map.on('click', 'dots', (e) => open(e.features[0].properties.i))
+  map.on('click', (e) => { if (!map.queryRenderedFeatures(e.point, { layers:['dots'] }).length) close() })
+})
+
+// --- card ---
+const $ = (id) => document.getElementById(id)
+const card = $('card')
+const cache = new Map()   // iNat id -> observation (or a pending promise)
+let ctrl = null
+let current = -1
+const starEl = document.createElement('div')
+starEl.className = 'star fx-ripple'
+starEl.innerHTML = '<span class="glow"></span><span class="core"></span><span class="ring"></span><span class="ring b"></span>'
+const star = new maplibregl.Marker({ element: starEl })
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c])
+const fmtDate = (d) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('en', { day:'numeric', month:'long', year:'numeric' }) : 'Date unknown')
+const noPhoto = () => { const p = $('photo'); card.classList.add('nophoto'); p.hidden = true; p.className = 'photo'; p.innerHTML = '' }
+
+function open(i) {
+  current = i
+  const [lon, lat, date, prov, cc, occ, lic] = ROWS[i]
+  const inat = features[i].properties.inat
+  star.setLngLat([lon, lat]).addTo(map)
+  $('date').textContent = fmtDate(date)
+  $('place').textContent = [prov, cc].filter(Boolean).join(', ') || 'Place unknown'
+  $('facts').innerHTML = `<dt>Location</dt><dd>${lat.toFixed(3)}, ${lon.toFixed(3)}</dd><dt>Subscription</dt><dd>${SUBSCRIPTION}</dd>`
+  $('thumbs').innerHTML = ''
+  $('credit').textContent = ''
+  $('err').innerHTML = ''
+  const link = $('link')
+  link.hidden = !/^https?:/.test(occ)
+  link.href = /^https?:/.test(occ) ? occ : '#'
+  link.textContent = inat ? 'View on iNaturalist ↗' : 'Open source record ↗'
+  card.classList.add('open'); card.inert = false
+  if (!inat) return noPhoto()
+  load(i, inat)
+}
+
+async function load(i, inat) {
+  const photo = $('photo')
+  card.classList.remove('nophoto'); photo.hidden = false; photo.className = 'photo skel'; photo.innerHTML = ''
+  ctrl?.abort(); ctrl = new AbortController()
+  try {
+    let obs = cache.get(inat)
+    if (!obs) {
+      const r = await fetch(`https://api.inaturalist.org/v1/observations/${inat}`, { signal: ctrl.signal })
+      if (!r.ok) throw new Error(r.status)
+      obs = (await r.json()).results[0] || null
+      cache.set(inat, obs)
+    }
+    if (current !== i) return
+    show(obs)
+  } catch (e) {
+    if (e.name === 'AbortError' || current !== i) return
+    noPhoto()
+    $('err').innerHTML = '<div class="err">iNaturalist didn’t answer. <button id="retry">Try again</button></div>'
+    $('retry').onclick = () => { $('err').innerHTML = ''; load(i, inat) }
+  }
+}
+
+function show(obs) {
+  const photo = $('photo')
+  const photos = obs?.photos || []
+  if (!photos.length) return noPhoto()
+  const size = (u, s) => u.replace('/square.', `/${s}.`)
+  const pick = (k) => {
+    const p = photos[k]
+    photo.className = 'photo skel'
+    photo.innerHTML = `<img alt="Orca photo ${k + 1} of ${photos.length}${obs.user ? ' by ' + esc(obs.user.login) : ''}">`
+    const img = photo.firstChild
+    img.onload = () => { photo.className = 'photo'; img.classList.add('in') }
+    img.src = size(p.url, 'medium')
+    $('credit').textContent = p.attribution
+    document.querySelectorAll('#thumbs button').forEach((b, j) => b.setAttribute('aria-pressed', j === k))
+  }
+  $('thumbs').innerHTML = photos.length > 1 ? photos.slice(0, 6).map((p, k) => `<button aria-label="Photo ${k + 1}" aria-pressed="false" data-k="${k}"><img alt="" src="${esc(p.url)}"></button>`).join('') : ''
+  $('thumbs').querySelectorAll('button').forEach((b) => (b.onclick = () => pick(+b.dataset.k)))
+  if (obs.place_guess) $('place').textContent = obs.place_guess
+  pick(0)
+}
+
+function close() {
+  current = -1; ctrl?.abort()
+  card.classList.remove('open'); card.inert = true
+  star.remove()
+}
+$('close').onclick = close
+addEventListener('keydown', (e) => { if (e.key === 'Escape') close() })
+// effect picker: switch the blink; open a sighting first if none is picked
+document.querySelectorAll('#fxpick button').forEach((b) => (b.onclick = () => {
+  starEl.className = 'star fx-' + b.dataset.fx
+  document.querySelectorAll('#fxpick button').forEach((x) => x.setAttribute('aria-pressed', x === b))
+  resetDur()
+  if (current < 0) open(5)
+}))
+// animation time: one full cycle of the picked effect, in seconds
+const DUR = { ripple:1.8, heartbeat:1.4, rippleheart:1.4 }   // same as the CSS defaults
+const dur = $('dur')
+const setDur = (v) => { starEl.style.setProperty('--dur', v + 's'); $('durOut').textContent = (+v).toFixed(1) + 's' }
+function resetDur() {
+  starEl.style.removeProperty('--dur')
+  const d = DUR[starEl.className.split('fx-')[1]]
+  dur.value = d; $('durOut').textContent = d.toFixed(1) + 's'
+}
+dur.oninput = () => { setDur(dur.value); if (current < 0) open(5) }
+$('durReset').onclick = resetDur
+</script>
+</body>
+</html>

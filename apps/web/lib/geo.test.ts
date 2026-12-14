@@ -27,7 +27,7 @@ beforeAll(async () => {
   await loadLand(p)
   await loadSightings(p, mockAdapter().fetch({ from: new Date('2019-01-01T00:00:00Z'), to: new Date('2025-01-01T00:00:00Z') }))
   await refreshPaths(p)
-  g = await getStoryGeo(URL)
+  g = await getStoryGeo(URL, 'dev')
 }, 120_000)
 afterAll(() => p.end())
 
@@ -52,37 +52,52 @@ test('each source counts its own sightings by month, per group where named', () 
   expect(from).toBeLessThanOrEqual(to)
 })
 
-test('sources with no rows are listed but not connected', () => {
-  for (const id of ['gbif', 'obis', 'orcanet', 'museum']) {
-    expect(g.sources[id]!.connected).toBe(false)
-    expect(g.sources[id]!.sightings.features).toHaveLength(0)
-    expect(g.sources[id]!.years).toBeNull()
-  }
+test('a stored source with no rows is not offered; a live one always is', () => {
+  expect(g.list.map((s) => s.id)).toEqual(['mock', 'obis'])
+  expect(g.sources.gbif!.connected).toBe(false)
+  expect(g.sources.gbif!.sightings.features).toHaveLength(0)
+  expect(g.sources.gbif!.years).toBeNull()
+  expect(g.sources.obis).toBeUndefined() // live: the browser fetches it
+})
+
+test('a real build refuses to go out with only mock rows in the database', async () => {
+  await expect(getStoryGeo(URL, 'real')).rejects.toThrow(/No sightings for a real build \(gbif\)/)
 })
 
 test('GBIF rows and its routed track form their own source, apart from the mock dots', async () => {
   await p.query(
     `insert into geo.sightings(source, source_id, observed_at, ecotype, pod, count, geom)
-     values ('gbif', 'g-1', '2024-06-10T00:00:00Z', null, null, null, ST_SetSRID(ST_MakePoint(-123.2, 48.5), 4326)),
-            ('gbif', 'g-2', '2023-06-11T00:00:00Z', null, null, null, ST_SetSRID(ST_MakePoint(-123.3, 48.6), 4326));
+     values ('gbif', 'https://www.inaturalist.org/observations/414169433', '2024-06-10T12:00:00Z', null, null, null, ST_SetSRID(ST_MakePoint(-123.2, 48.5), 4326)),
+            ('gbif', 'g-2', '2023-06-11T12:00:00Z', null, null, null, ST_SetSRID(ST_MakePoint(-123.3, 48.6), 4326));
      insert into geo.track_nodes(track, seq, week, n, inferred, geom) values
        ('G', 0, 10, 3, false, ST_SetSRID(ST_MakePoint(-123.2, 48.5), 4326)),
        ('G', 1, 10.6, 0, true, ST_SetSRID(ST_MakePoint(-123.1, 48.6), 4326)),
        ('G', 2, 12, 4, true, ST_SetSRID(ST_MakePoint(-123.0, 48.7), 4326))`,
   )
   try {
-    const r = await getStoryGeo(URL)
+    const r = await getStoryGeo(URL, 'dev')
+    expect(r.list.map((s) => s.id)).toEqual(['mock', 'gbif', 'obis'])
     const gbif = r.sources.gbif!
     expect(gbif.connected).toBe(true)
     expect(gbif.sightings.features).toHaveLength(2)
     expect(gbif.counts[5]).toEqual({ all: 2, by: {} })
     expect(gbif.years).toEqual([2023, 2024])
+    // each dot carries its date; an iNaturalist row also its observation number (for its photo)
+    const byDate = Object.fromEntries(gbif.sightings.features.map((f) => [f.properties.d, f.properties.inat]))
+    expect(byDate).toEqual({ '2023-06-11': undefined, '2024-06-10': 414169433 })
     expect(gbif.nodes.G?.map((n) => [n.week, n.n, n.inferred])).toEqual([
       [10, 3, false],
       [10.6, 0, true],
       [12, 4, true],
     ])
     expect(r.sources.mock!.sightings.features.length).toBe(g.sources.mock!.sightings.features.length)
+
+    // a real build: the same database, but the mock rows and paths are never read
+    const real = await getStoryGeo(URL, 'real')
+    expect(real.list.map((s) => s.id)).toEqual(['gbif', 'obis'])
+    expect(Object.keys(real.sources)).toEqual(['gbif'])
+    expect(real.sources.gbif!.sightings.features).toHaveLength(2)
+    expect(JSON.stringify(real)).not.toMatch(/Illustrative|"mock"/)
   } finally {
     await p.query(`delete from geo.sightings where source = 'gbif'; delete from geo.track_nodes`)
   }
@@ -94,7 +109,7 @@ test('rows from a source with no subscription entry are left out', async () => {
      values ('test', 'real-1', '2024-06-01T00:00:00Z', 'resident', 'J', 1, ST_SetSRID(ST_MakePoint(-123.2, 48.5), 4326))`,
   )
   try {
-    const r = await getStoryGeo(URL)
+    const r = await getStoryGeo(URL, 'dev')
     expect(r.sources.test).toBeUndefined()
     expect(r.sources.mock!.counts[5]!.all).toBe(g.sources.mock!.counts[5]!.all)
   } finally {

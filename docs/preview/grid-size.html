@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fin — heat map grid size preview</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+:root{--sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--glass:#14100ed9;--line:#ffffff38;--c:#4fd1c5}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a0807;color:#fff;font-family:var(--sans)}
+button,input{font:inherit;color:inherit}
+#map{position:fixed;inset:0}
+.panel{position:fixed;left:16px;top:16px;z-index:5;width:330px;padding:16px;border-radius:16px;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line);font-size:13px}
+.panel h1{margin:0 0 4px;font-size:16px}
+.panel .lead{margin:0 0 14px;opacity:.65;font-size:12px;line-height:1.45}
+.grp{margin-top:14px}
+.grp>.lbl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.55;margin-bottom:6px}
+.pills{display:flex;gap:4px}
+.pills button{flex:1;border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 10px;cursor:pointer;opacity:.6}
+.pills button[aria-pressed=true]{background:#ffffff1f;opacity:1;border-color:#ffffff80}
+.row{display:flex;align-items:center;gap:10px}
+.row input[type=range]{flex:1;accent-color:var(--c)}
+.row output{min-width:64px;text-align:right;font-weight:700}
+.hint{font-size:11.5px;opacity:.6;margin-top:5px;line-height:1.4}
+table{width:100%;border-collapse:collapse;margin-top:4px}
+td{padding:3px 0;font-size:12.5px}
+td:first-child{opacity:.6}
+td:last-child{text-align:right;font-weight:700}
+.ramp{height:8px;border-radius:4px;margin:6px 0 3px}
+.ends{display:flex;justify-content:space-between;font-size:11px;opacity:.6}
+.levels{display:flex;gap:3px;margin-top:6px}
+.levels span{flex:1;text-align:center;font-size:11px;padding:3px 0;border-radius:6px;background:#ffffff10;opacity:.6}
+.levels span.on{background:var(--c);color:#0a0807;opacity:1;font-weight:700}
+@media (max-width:720px){.panel{width:calc(100vw - 32px);top:auto;bottom:16px}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<aside class="panel">
+  <h1>Heat map grid size</h1>
+  <p class="lead">The cells follow the map's own tile grid: each zoom level splits every cell into 4. Zoom the map, and change how fine the grid is, to pick a size.</p>
+
+  <div class="grp">
+    <div class="lbl">Grid size</div>
+    <div class="pills" id="mode"><button data-v="follow" aria-pressed="true">Follows zoom</button><button data-v="fixed" aria-pressed="false">Fixed</button></div>
+  </div>
+
+  <div class="grp" id="followGrp">
+    <div class="lbl">Finer than the map by</div>
+    <div class="row"><input type="range" id="finer" min="2" max="7" step="1" value="5"><output id="finerOut"></output></div>
+    <div class="hint">Each step splits every cell into 4. Today's app is about 4 levels (32 px cells).</div>
+  </div>
+
+  <div class="grp" id="fixedGrp" hidden>
+    <div class="lbl">Grid level</div>
+    <div class="row"><input type="range" id="level" min="6" max="16" step="1" value="12"><output id="levelOut"></output></div>
+    <div class="hint">The same cells at every map zoom: they grow as you zoom in.</div>
+  </div>
+
+  <div class="grp">
+    <div class="lbl">Now</div>
+    <table>
+      <tr><td>Map zoom</td><td id="zNow"></td></tr>
+      <tr><td>Grid level</td><td id="gNow"></td></tr>
+      <tr><td>Cell size on the water</td><td id="kmNow"></td></tr>
+      <tr><td>Cell size on screen</td><td id="pxNow"></td></tr>
+      <tr><td>Cells in view</td><td id="nNow"></td></tr>
+    </table>
+    <div class="levels" id="levels"></div>
+  </div>
+
+  <div class="grp">
+    <div class="lbl">Sightings per cell</div>
+    <div class="ramp" id="ramp"></div>
+    <div class="ends"><span>1</span><span id="maxN"></span></div>
+  </div>
+</aside>
+
+<script>
+const C = '#4fd1c5'
+const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})` }
+
+// ---- stand-in sightings: a year of them along the Salish Sea route, clustered ----
+let seed = 7
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5
+const route = [[-123.05,48.18],[-123.16,48.33],[-123.22,48.47],[-123.17,48.6],[-123.3,48.75],[-123.55,48.92],[-123.8,49.12],[-122.75,48.5],[-122.6,48.2]]
+const pts = []
+for (let k = 0; k < 2400; k++) {
+  const hot = route[Math.floor(rnd() * route.length)]
+  const spread = rnd() < .6 ? .03 : .12
+  pts.push([hot[0] + gauss() * spread * 1.5, hot[1] + gauss() * spread])
+}
+
+// ---- the map's tile grid (Web Mercator): tile x, y at level g ----
+const tx = (lon, g) => (lon + 180) / 360 * 2 ** g
+const ty = (lat, g) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** g }
+const lonOf = (x, g) => x / 2 ** g * 360 - 180
+const latOf = (y, g) => { const n = Math.PI - 2 * Math.PI * y / 2 ** g; return 180 / Math.PI * Math.atan(Math.sinh(n)) }
+
+let mode = 'follow'
+const MAX_CELLS = 30000
+
+const map = new maplibregl.Map({
+  container:'map', center:[-123.2,48.55], zoom:8.4, dragRotate:false, pitchWithRotate:false, maxZoom:16,
+  style:{ version:8, sources:{ base:{ type:'raster', tiles:['https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}@2x.png'], tileSize:512,
+    attribution:'© <a href="https://stadiamaps.com/">Stadia Maps</a> © <a href="https://openmaptiles.org/">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' } },
+    layers:[{ id:'bg', type:'background', paint:{'background-color':'#0a0807'} },{ id:'base', type:'raster', source:'base' }] },
+})
+map.addControl(new maplibregl.NavigationControl({ showCompass:false }), 'top-right')
+map.on('load', () => {
+  map.addSource('cells', { type:'geojson', data:{ type:'FeatureCollection', features:[] } })
+  map.addLayer({ id:'cells', type:'fill', source:'cells', paint:{ 'fill-opacity':.85 } })
+  map.addLayer({ id:'cells-line', type:'line', source:'cells', paint:{ 'line-color':C, 'line-opacity':.35, 'line-width':.6 } })
+  draw()
+})
+map.on('moveend', draw)
+map.on('zoom', readout)
+
+/** the grid level for the current map zoom */
+function level(){
+  if (mode === 'fixed') return +document.getElementById('level').value
+  return Math.floor(map.getZoom()) + +document.getElementById('finer').value
+}
+
+function draw(){
+  if (!map.getSource('cells')) return
+  const g = level()
+  const b = map.getBounds()
+  const x0 = Math.floor(tx(b.getWest(), g)), x1 = Math.floor(tx(b.getEast(), g))
+  const y0 = Math.floor(ty(b.getNorth(), g)), y1 = Math.floor(ty(b.getSouth(), g))
+  const total = (x1 - x0 + 1) * (y1 - y0 + 1)
+  const counts = new Map()
+  for (const [lon, lat] of pts) {
+    const x = Math.floor(tx(lon, g)), y = Math.floor(ty(lat, g))
+    if (x < x0 || x > x1 || y < y0 || y > y1) continue
+    const k = x + ':' + y
+    counts.set(k, (counts.get(k) || 0) + 1)
+  }
+  // every cell in view gets drawn, empty ones as outline only (unless that is far too many)
+  if (total <= MAX_CELLS) for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const k = x + ':' + y; if (!counts.has(k)) counts.set(k, 0) }
+  let max = 1
+  const features = []
+  for (const [k, n] of counts) {
+    const [x, y] = k.split(':').map(Number)
+    const w = lonOf(x, g), e = lonOf(x + 1, g), nn = latOf(y, g), s = latOf(y + 1, g)
+    features.push({ type:'Feature', properties:{ n }, geometry:{ type:'Polygon', coordinates:[[[w,s],[e,s],[e,nn],[w,nn],[w,s]]] } })
+    max = Math.max(max, n)
+  }
+  map.getSource('cells').setData({ type:'FeatureCollection', features })
+  map.setPaintProperty('cells', 'fill-color', ['case', ['==', ['get','n'], 0], 'rgba(0,0,0,0)',
+    ['interpolate', ['linear'], ['get','n'], 1, hexA(C,.18), Math.max(2, max*.35), hexA(C,.55), Math.max(3, max*.75), C, Math.max(4, max), '#fff3b0']])
+  document.getElementById('maxN').textContent = max
+  document.getElementById('nNow').textContent = total > MAX_CELLS ? `${total.toLocaleString()} (outlines off)` : total.toLocaleString()
+  readout()
+}
+
+function readout(){
+  const z = map.getZoom(), g = level()
+  const lat = map.getCenter().lat
+  const km = 40075 * Math.cos(lat * Math.PI / 180) / 2 ** g // a cell's width at the map's centre
+  const px = 512 * 2 ** (z - g) // MapLibre draws a level-z tile 512 px wide
+  document.getElementById('zNow').textContent = z.toFixed(1)
+  document.getElementById('gNow').textContent = g
+  document.getElementById('kmNow').textContent = km >= 1 ? `${km.toFixed(km < 10 ? 1 : 0)} km` : `${Math.round(km * 1000)} m`
+  document.getElementById('pxNow').textContent = `${px < 10 ? px.toFixed(1) : Math.round(px)} px`
+  document.getElementById('finerOut').textContent = `${document.getElementById('finer').value} levels`
+  document.getElementById('levelOut').textContent = `level ${document.getElementById('level').value}`
+  // where the grid sits among the map's levels
+  const zi = Math.floor(z)
+  document.getElementById('levels').innerHTML = Array.from({ length: 9 }, (_, i) => zi + i)
+    .map(l => `<span class="${l === g ? 'on' : ''}" title="${l === zi ? 'map level' : ''}">${l === zi ? 'map ' : ''}${l}</span>`).join('')
+}
+
+document.getElementById('mode').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return
+  mode = b.dataset.v
+  document.querySelectorAll('#mode button').forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+  document.getElementById('followGrp').hidden = mode !== 'follow'
+  document.getElementById('fixedGrp').hidden = mode !== 'fixed'
+  draw()
+})
+document.getElementById('finer').addEventListener('input', draw)
+document.getElementById('level').addEventListener('input', draw)
+document.getElementById('ramp').style.background = `linear-gradient(90deg,${hexA(C,.18)},${hexA(C,.55)},${C},#fff3b0)`
+readout()
+</script>
+</body>
+</html>

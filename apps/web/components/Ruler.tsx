@@ -1,20 +1,19 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { SEASONS, countLabel, seasonOf, tapeOffset, wrapT, type MonthCount } from '@/lib/year'
+import { SEASONS, seasonOf, tapeOffset, wrapT } from '@/lib/year'
 import { yearStore as defaultStore, type YearStore } from '@/lib/yearStore'
+import { labelOf, rulerMonthPx, useWheelSeek } from './useWheelSeek'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const monthOf = (t: number) => Math.floor(wrapT(t)) % 12
 const readoutOf = (m: number) => `${MONTHS[m]} · ${SEASONS[seasonOf(m)].name}`
-const FALLBACK_TICK = () => (typeof window !== 'undefined' && window.innerWidth <= 720 ? 96 : 140)
 
 export type RulerProps = {
-  counts: MonthCount[]
   onSeek: (t: number, opts?: { instant?: boolean }) => void
   store?: YearStore
 }
 
-export function Ruler({ counts, onSeek, store = defaultStore }: RulerProps) {
+export function Ruler({ onSeek, store = defaultStore }: RulerProps) {
   const rulerRef = useRef<HTMLDivElement>(null)
   const tapeRef = useRef<HTMLDivElement>(null)
   const drag = useRef<{ x: number; t: number; moved: boolean } | null>(null)
@@ -22,7 +21,7 @@ export function Ruler({ counts, onSeek, store = defaultStore }: RulerProps) {
 
   const tickWidth = () => {
     const w = tapeRef.current?.firstElementChild?.getBoundingClientRect().width ?? 0
-    return w > 0 ? w : FALLBACK_TICK()
+    return w > 0 ? w : rulerMonthPx()
   }
 
   useEffect(() => {
@@ -34,6 +33,11 @@ export function Ruler({ counts, onSeek, store = defaultStore }: RulerProps) {
     apply(store.get())
     return store.subscribe(apply)
   }, [store])
+
+  // scrolling moves the tape like a drag: down or right is later in the year (a pinch zooms the map)
+  useWheelSeek(rulerRef, store, onSeek, tickWidth)
+  // once a drag lets go, the needle glides onto the label of the month it is in
+  const settle = () => onSeek(labelOf(store.get()))
 
   const onPointerDown = (e: React.PointerEvent) => {
     drag.current = { x: e.clientX, t: store.get(), moved: false }
@@ -51,6 +55,7 @@ export function Ruler({ counts, onSeek, store = defaultStore }: RulerProps) {
   }
   const endDrag = () => {
     rulerRef.current?.classList.remove('drag')
+    if (drag.current?.moved) settle()
     // keep `moved` for the click that follows pointerup, then clear
     setTimeout(() => (drag.current = null), 0)
   }
@@ -88,7 +93,6 @@ export function Ruler({ counts, onSeek, store = defaultStore }: RulerProps) {
           MONTHS.map((name, m) => {
             const s = seasonOf(m)
             const first = s !== seasonOf(m - 1 + 12)
-            const c = counts[m]
             return (
               <div
                 key={`${copy}-${name}`}
@@ -101,7 +105,6 @@ export function Ruler({ counts, onSeek, store = defaultStore }: RulerProps) {
               >
                 <span className="sw" />
                 <span className="lb">{name}</span>
-                <span className="ct">{countLabel(c)}</span>
                 <span className="ss">{SEASONS[s].name}</span>
               </div>
             )

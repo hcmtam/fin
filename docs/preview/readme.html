@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fin README preview</title>
+<base href="../../">
+<style>
+  body { margin: 0; background: #0d1117; color: #e6edf3; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  .frame { max-width: 980px; margin: 32px auto; border: 1px solid #30363d; border-radius: 6px; }
+  .bar { padding: 8px 16px; border-bottom: 1px solid #30363d; font-size: 14px; font-weight: 600; }
+  .markdown-body { padding: 32px; }
+  h1, h2 { border-bottom: 1px solid #30363d; padding-bottom: .3em; font-weight: 600; }
+  h1 { font-size: 2em; } h2 { font-size: 1.5em; margin-top: 24px; }
+  a { color: #4493f8; text-decoration: none; }
+  img { max-width: 100%; border-radius: 6px; }
+  code { background: #6e768166; padding: .2em .4em; border-radius: 6px; font-size: 85%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  table { border-collapse: collapse; } th, td { border: 1px solid #30363d; padding: 6px 13px; } tr:nth-child(2n) { background: #151b23; }
+  ul { padding-left: 2em; }
+  .markdown-heading .anchor { display: none; }
+</style>
+</head>
+<body>
+<div class="frame"><div class="bar">README.md</div>
+<article class="markdown-body">
+<h1 align="center" dir="auto">Fin</h1>
+<p align="center" dir="auto">
+  <a target="_blank" rel="noopener noreferrer" href="docs/readme/icon.svg"><img src="docs/readme/icon.svg" alt="Fin app icon" width="200" style="max-width: 100%;"></a>
+</p>
+<p align="center" dir="auto">A year of orca sightings, month by month.</p>
+<p align="center" dir="auto">Follow orcas through the Salish Sea across four seasons.</p>
+<br>
+<p align="center" dir="auto">
+  <a href="docs/readme/fin-demo.mp4">
+    <img src="docs/readme/fin-demo.webp" alt="Demo: GBIF sightings from January to August, then three sightings near Nanaimo" width="900" style="max-width: 100%;">
+  </a>
+</p>
+<br>
+<markdown-accessiblity-table><table role="table">
+  <tbody><tr>
+    <th width="30%">Feature</th>
+    <th width="70%"></th>
+  </tr>
+  <tr>
+    <td width="30%">Drag the ruler to move through the year.</td>
+    <td width="70%"><a target="_blank" rel="noopener noreferrer" href="docs/readme/ruler.png"><img src="docs/readme/ruler.png" alt="The month ruler with the needle on August, between the summer and fall seasons" width="100%" style="max-width: 100%;"></a></td>
+  </tr>
+  <tr>
+    <td width="30%">Each month has a story card: what the orcas are doing, the research behind it, and a chart.</td>
+    <td width="70%"><a target="_blank" rel="noopener noreferrer" href="docs/readme/story-card-chart.png"><img src="docs/readme/story-card-chart.png" alt="The August story card on its See it tab: whale days per month, with August highlighted" width="340" style="max-width: 100%;"></a></td>
+  </tr>
+  <tr>
+    <td width="30%">Show sightings as dots, a heat map or paths.</td>
+    <td width="70%"><a target="_blank" rel="noopener noreferrer" href="docs/readme/presentation-picker.png"><img src="docs/readme/presentation-picker.png" alt="The presentation picker with path, heat map and dots on, beside the heat map colour bar" width="90" style="max-width: 100%;"></a></td>
+  </tr>
+  <tr>
+    <td width="30%">Switch data sources. Each source shows what it records.</td>
+    <td width="70%"><a href="docs/readme/subscription.mp4"><img src="docs/readme/subscription.webp" alt="Scrolling the subscription picker from GBIF to OBIS and back" width="300" style="max-width: 100%;"></a></td>
+  </tr>
+  <tr>
+    <td width="30%">Filter sightings by year.</td>
+    <td width="70%"><a target="_blank" rel="noopener noreferrer" href="docs/readme/filter-by-year.png"><img src="docs/readme/filter-by-year.png" alt="Filter by year: a bar chart of sightings per year with a range slider" width="100%" style="max-width: 100%;"></a></td>
+  </tr>
+  <tr>
+    <td width="30%">Change the colours of the paths, the heat map and the dots.</td>
+    <td width="70%"><a target="_blank" rel="noopener noreferrer" href="docs/readme/edit-styles.png"><img src="docs/readme/edit-styles.png" alt="Edit Styles: colours for the path, the heat map grid and the seasonal dots" width="100%" style="max-width: 100%;"></a></td>
+  </tr>
+</tbody></table></markdown-accessiblity-table>
+<h2 dir="auto">Data sources</h2>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Source</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>GBIF</strong></td>
+<td>Orca occurrence records from many datasets</td>
+</tr>
+<tr>
+<td><strong>OBIS</strong></td>
+<td>Ocean biodiversity records</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p dir="auto">Map tiles: © Stadia Maps © OpenMapTiles © OpenStreetMap contributors.</p>
+<h2 dir="auto">How it's built</h2>
+<p dir="auto">A Next.js static export, a PostGIS database and a Bun ETL.<br>
+The database is only used at build time; the deployed site is plain files.</p>
+<section class="js-render-needs-enrichment render-needs-enrichment position-relative" data-identity="b1d017a5-a0fb-40a6-8c32-418ab54fa962" data-host="https://viewscreen.githubusercontent.com" data-src="https://viewscreen.githubusercontent.com/markdown/mermaid?docs_host=https%3A%2F%2Fdocs.github.com" data-type="mermaid" aria-label="mermaid rendered output container">
+  <div class="js-render-enrichment-target" data-json="{&quot;data&quot;:&quot;flowchart LR\n  A[GBIF CSV] --&gt; B[Bun ETL]\n  B --&gt; C[(PostGIS&lt;br&gt;sightings)]\n  C --&gt; D[Weekly paths&lt;br&gt;routed through water]\n  C --&gt; E[Next.js build]\n  D --&gt; E\n  E --&gt; F[Static page]\n  G[OBIS API] -. live, in the browser .-&gt; F\n&quot;}" data-plain="flowchart LR
+  A[GBIF CSV] --&gt; B[Bun ETL]
+  B --&gt; C[(PostGIS&lt;br&gt;sightings)]
+  C --&gt; D[Weekly paths&lt;br&gt;routed through water]
+  C --&gt; E[Next.js build]
+  D --&gt; E
+  E --&gt; F[Static page]
+  G[OBIS API] -. live, in the browser .-&gt; F
+" dir="auto">
+    <div class="render-plaintext-hidden" dir="auto">
+      <pre lang="mermaid" aria-label="Raw mermaid code" class="notranslate">flowchart LR
+  A[GBIF CSV] --&gt; B[Bun ETL]
+  B --&gt; C[(PostGIS&lt;br&gt;sightings)]
+  C --&gt; D[Weekly paths&lt;br&gt;routed through water]
+  C --&gt; E[Next.js build]
+  D --&gt; E
+  E --&gt; F[Static page]
+  G[OBIS API] -. live, in the browser .-&gt; F
+</pre>
+    </div>
+  </div>
+  <span class="js-render-enrichment-loader d-flex flex-justify-center flex-items-center width-full" style="min-height:100px" role="presentation">
+    <span data-view-component="true">
+  <svg style="box-sizing: content-box; color: var(--color-icon-primary);" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" data-view-component="true" class="octospinner mx-auto tmp-mx-auto anim-rotate">
+    <circle cx="8" cy="8" r="7" stroke="currentColor" stroke-opacity="0.25" stroke-width="2" vector-effect="non-scaling-stroke" fill="none"></circle>
+    <path d="M15 8a7.002 7.002 0 00-7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+</svg>    <span class="sr-only">Loading</span>
+</span>
+  </span>
+</section>
+
+<h2 dir="auto">Why it's interesting</h2>
+<p dir="auto"><strong>Sightings become paths.</strong><br>
+For each week with at least three sightings, Fin takes the centroid and keeps the real sighting nearest to it.<br>
+The ETL links these weekly points through water: A* on a land mask of about 0.7 km cells, then straightened into a few runs.<br>
+It fails if any line still crosses land.</p>
+<p dir="auto"><strong>Mock data stays out of production.</strong><br>
+Pod paths for development come from an illustrative mock source.<br>
+A production build reads only the real sources, so mock rows never reach the page, even when they are in the database.<br>
+<code class="notranslate">FIN_DATA=dev</code> includes them for previews and tests.</p>
+<h2 dir="auto">Run locally</h2>
+<p dir="auto">Needs Bun and Docker.</p>
+<div class="highlight highlight-source-shell" dir="auto"><pre class="notranslate">bun install
+docker compose -f db/docker-compose.yml up -d db
+<span class="pl-k">export</span> DATABASE_URL=postgres://fin:fin@localhost:5440/orca
+bun run etl --source mock,gbif
+bun run dev</pre></div>
+<p dir="auto">Open <a href="http://localhost:3100" rel="nofollow">http://localhost:3100</a>.<br>
+<code class="notranslate">bun run build</code> writes the static site to <code class="notranslate">apps/web/out</code>.</p>
+<h2 dir="auto">Data caveats</h2>
+<p dir="auto">A sighting is where someone looked and reported an orca, not where orcas are.<br>
+More dots in a month or a place often means more observers, not more whales.<br>
+Paths join the weekly centre of those reports. They are not tracked movements.</p>
+<p dir="auto">GBIF records keep their own licences: CC BY-NC 4.0 (3,000), CC0 (1,084) and CC BY 4.0 (722), from 22 datasets.</p>
+<p dir="auto">Cite the data as:<br>
+GBIF.org (2026) GBIF Occurrence Download, <em>Orcinus orca</em>. <a href="https://doi.org/10.15468/dl.XXXXXX" rel="nofollow">https://doi.org/10.15468/dl.XXXXXX</a></p>
+
+<p dir="auto">OBIS records are fetched live and keep the licence of their dataset.</p>
+<h2 dir="auto">Tests</h2>
+<ul dir="auto">
+<li><strong>Unit tests (Vitest):</strong> the web app's data, map and story logic, and its components.</li>
+<li><strong>ETL tests (Vitest):</strong> loading, paths and water routing, against a test PostGIS on port 5441.</li>
+<li><strong>End to end (Playwright):</strong> the assembled story in a real browser, from a preview build.</li>
+</ul>
+<div class="highlight highlight-source-shell" dir="auto"><pre class="notranslate">bun run <span class="pl-c1">test</span>
+bun run e2e</pre></div>
+</article></div>
+</body>
+</html>

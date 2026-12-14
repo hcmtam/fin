@@ -2,12 +2,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Story } from '@/lib/story'
 import { SEASONS, loopDelta, seasonOf, wrapT } from '@/lib/year'
-import { yearStore as defaultStore, type YearStore } from '@/lib/yearStore'
+import { START_T, yearStore as defaultStore, type YearStore } from '@/lib/yearStore'
+import { StoryCardBody } from './StoryCardBody'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const GAP = 10 // px between a card and the peeking ones
-const LOCK = 320 // ms after a wheel step before the next, so one flick is one card
-const MOVING = 700 // ms the neighbours stay in view after a step
+const MOVING = 300 // ms the neighbours stay in view after a step
 
 const paragraphs = (body: string) =>
   body
@@ -17,11 +17,11 @@ const paragraphs = (body: string) =>
 
 type Item = { key: string; t: number; month: number | null; color: string; body: ReactNode }
 
-/** The intro, then one card per chapter; each card sits at a point in the year. */
-function itemsOf(story: Story, badge: string): Item[] {
+/** The intro, then one card per month; each card sits at a point in the year. */
+function itemsOf(story: Story, badge: string, onMoreCredits: () => void): Item[] {
   const intro: Item = {
     key: 'intro',
-    t: 0,
+    t: START_T,
     month: null,
     color: '#fff',
     body: (
@@ -34,33 +34,27 @@ function itemsOf(story: Story, badge: string): Item[] {
         {paragraphs(story.intro).map((p, i) => (
           <p key={i}>{p}</p>
         ))}
-        <div className="hint" aria-hidden="true">
-          Scroll ↓
-        </div>
       </>
     ),
   }
   return [
     intro,
-    ...story.chapters.map((c): Item => {
-      const s = SEASONS[seasonOf(c.month)]
+    ...story.cards.map((c): Item => {
+      const m = c.period.month
+      const s = SEASONS[seasonOf(m)]
       return {
-        key: `m${c.month}`,
-        t: c.month + 0.5,
-        month: c.month,
+        key: c.id,
+        t: m + 0.5,
+        month: m,
         color: s.color,
         body: (
-          <>
-            <div className="kick">
-              <i />
-              {`${s.name} · ${MONTHS[c.month]}`}
-            </div>
-            <h2>{c.heading}</h2>
-            {paragraphs(c.body).map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
-            {badge && <div className="src">{badge}</div>}
-          </>
+          <StoryCardBody
+            card={c}
+            series={story.series}
+            kick={`${s.name} · ${MONTHS[m]}`}
+            badge={badge}
+            onMoreCredits={onMoreCredits}
+          />
         ),
       }
     }),
@@ -89,6 +83,8 @@ export type StoryDeckProps = {
   onSeek: (t: number) => void
   /** bump to go back to the intro */
   home?: number
+  /** opens About the data, for credits that don't fit on a card */
+  onMoreCredits?: () => void
   store?: YearStore
 }
 
@@ -97,8 +93,8 @@ export type StoryDeckProps = {
  * previous and next peek in above and below. Stepping moves the year to the card's month, and
  * moving the year (ruler, play) brings up the chapter for that month.
  */
-export function StoryDeck({ story, badge, onSeek, home = 0, store = defaultStore }: StoryDeckProps) {
-  const items = itemsOf(story, badge)
+export function StoryDeck({ story, badge, onSeek, home = 0, onMoreCredits = () => {}, store = defaultStore }: StoryDeckProps) {
+  const items = itemsOf(story, badge, onMoreCredits)
   const n = items.length
   const [idx, setIdx] = useState(0)
   const deckRef = useRef<HTMLElement>(null)
@@ -154,9 +150,9 @@ export function StoryDeck({ story, badge, onSeek, home = 0, store = defaultStore
   }
   useEffect(() => {
     if (home === 0) return
-    own.current = { t: 0, until: performance.now() + 2000 }
+    own.current = { t: START_T, until: performance.now() + 2000 }
     idxRef.current = 0
-    live.current.onSeek(0)
+    live.current.onSeek(START_T)
   }, [home])
 
   // Lay the cards out round the current one: it sits on the bottom edge, just above the ruler, with
@@ -207,27 +203,9 @@ export function StoryDeck({ story, badge, onSeek, home = 0, store = defaultStore
 
   useEffect(() => {
     const deck = deckRef.current!
-    let acc = 0
-    let lockedUntil = 0
-    const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey) return // a pinch zooms the map
-      // let a long card scroll its own text first
-      const cur = (e.target as HTMLElement).closest<HTMLElement>('[data-pos="cur"]')
-      if (cur && cur.scrollHeight > cur.clientHeight + 1) {
-        const atTop = cur.scrollTop <= 0
-        const atEnd = cur.scrollTop + cur.clientHeight >= cur.scrollHeight - 1
-        if ((e.deltaY < 0 && !atTop) || (e.deltaY > 0 && !atEnd)) return
-      }
-      e.preventDefault()
-      const now = performance.now()
-      if (now < lockedUntil) return
-      acc += e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY
-      if (Math.abs(acc) >= 30) {
-        goRef.current(Math.sign(acc))
-        acc = 0
-        lockedUntil = now + LOCK
-      }
-    }
+    // a wheel over the deck only scrolls the current card's own text (native scrolling, contained
+    // by overscroll-behavior); it never steps the deck, so it never moves the year
+
     // a vertical swipe or mouse drag of 40px steps one card
     let start: { y: number; id: number } | null = null
     const onDown = (e: PointerEvent) => {
@@ -241,11 +219,9 @@ export function StoryDeck({ story, badge, onSeek, home = 0, store = defaultStore
         goRef.current(dy < 0 ? 1 : -1)
       }
     }
-    deck.addEventListener('wheel', onWheel, { passive: false })
     deck.addEventListener('pointerdown', onDown)
     window.addEventListener('pointerup', onUp)
     return () => {
-      deck.removeEventListener('wheel', onWheel)
       deck.removeEventListener('pointerdown', onDown)
       window.removeEventListener('pointerup', onUp)
     }
@@ -277,6 +253,8 @@ export function StoryDeck({ story, badge, onSeek, home = 0, store = defaultStore
           }}
           className={`card${it.month === null ? ' intro' : ''}`}
           aria-hidden={i === idx ? undefined : true}
+          // the cards out of view keep their tabs and links out of the tab order
+          inert={i !== idx}
           style={{ '--c': it.color } as CSSProperties}
         >
           {it.body}

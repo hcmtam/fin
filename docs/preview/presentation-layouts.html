@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fin — presentation controls layout options</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&family=IBM+Plex+Serif:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--serif:"IBM Plex Serif",Georgia,serif;--glass:#14100eb8;--line:#ffffff38;
+  --ramp:linear-gradient(90deg,rgba(23,52,97,.35),rgba(30,90,170,.6),rgba(56,139,253,.8),rgba(121,192,255,.92),#e3f2ff)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;color:#fff;font-family:var(--sans);
+  background:#1b2026 url("https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/9/81/176@2x.png") center/700px repeat}
+button{font:inherit;color:inherit}
+/* grid stand-in over the map so the key has something to describe */
+.cells{position:fixed;inset:0;background:
+  radial-gradient(circle at 62% 46%,rgba(121,192,255,.55),transparent 9%),radial-gradient(circle at 55% 58%,rgba(56,139,253,.5),transparent 12%),
+  radial-gradient(circle at 70% 36%,rgba(56,139,253,.45),transparent 10%),rgba(23,52,97,.28);
+  -webkit-mask:repeating-linear-gradient(90deg,#000 0 15px,#0000 15px 16px),repeating-linear-gradient(#000 0 15px,#0000 15px 16px);mask-composite:intersect;-webkit-mask-composite:source-in}
+
+/* option switcher */
+.opts{position:fixed;left:50%;top:14px;transform:translate(-50%);z-index:60;display:flex;gap:4px;padding:5px;border-radius:999px;background:#0a0807d9;border:1px solid var(--line)}
+.opts button{border:0;background:transparent;border-radius:999px;padding:6px 12px;font-size:12.5px;cursor:pointer;opacity:.6;white-space:nowrap}
+.opts button[aria-pressed=true]{background:#ffffff26;opacity:1}
+.why{position:fixed;left:50%;top:58px;transform:translate(-50%);z-index:60;width:min(560px,calc(100vw - 32px));font-size:12.5px;line-height:1.45;text-align:center;padding:8px 14px;border-radius:12px;background:#0a0807c7}
+
+/* context: story card and ruler, as in the app */
+.card{position:fixed;left:19px;bottom:116px;width:340px;height:200px;border-radius:16px;background:var(--glass);backdrop-filter:blur(14px);padding:16px;font-size:13px;opacity:.9}
+.card h3{margin:0 0 8px;font-size:19px}
+.ruler{position:fixed;left:0;right:0;bottom:0;height:96px;background:linear-gradient(#0a080700,#0a0807d1);z-index:30}
+.ticks{position:absolute;left:0;right:0;bottom:30px;display:flex;justify-content:center}
+.tick{width:110px;display:flex;flex-direction:column;align-items:center;gap:6px;font:15px var(--serif);opacity:.72}
+.tick i{width:30px;height:6px;border-radius:3px;background:var(--c)}
+.tick.cur{opacity:1;font-weight:700}
+.needle{position:absolute;left:50%;bottom:0;width:2px;height:30px;background:#fff;box-shadow:#fffc 0 0 12px}
+
+/* shared parts */
+.seg{display:inline-flex;gap:2px;border-radius:14px;background:var(--glass);backdrop-filter:blur(14px)}
+.seg button{display:flex;align-items:center;gap:8px;border:0;background:transparent;padding:7px 12px 7px 9px;border-radius:10px;cursor:pointer;font:500 13px/1 var(--sans);white-space:nowrap;opacity:.55}
+.seg button[aria-pressed=true]{background:#ffffff1f;opacity:1;box-shadow:inset 0 0 0 1px #ffffff59}
+.seg svg,.ic svg{width:20px;height:20px;flex:none}
+.bare{opacity:.72;background:0 0;border:0;width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .2s,transform .2s}
+.bare svg{filter:drop-shadow(#00000047 0 2px 6px);width:30px;height:30px}
+.bare:hover{opacity:1;transform:scale(1.08)}
+.key .bar{height:8px;border-radius:4px;background:var(--ramp);box-shadow:inset 0 0 0 1px #ffffff26}
+.key .ends{display:flex;justify-content:space-between;margin-top:3px;font-size:11px;opacity:.75;text-shadow:0 1px 6px #000c}
+.layout{position:fixed;z-index:33;display:none}
+.layout.on{display:flex}
+
+/* A · stacked: key on top, picker, edit beside it (today) */
+#A{right:19px;bottom:98px;flex-direction:column;align-items:flex-end;gap:4px}
+#A .row{display:flex;align-items:center;gap:2px}
+#A .key{width:100%}
+
+/* B · edit inside the picker: one bar, a divider, then the pencil */
+#B{right:19px;bottom:98px;flex-direction:column;align-items:flex-end;gap:4px}
+#B .seg .div{width:1px;margin:6px 2px;background:#ffffff33}
+#B .seg .edit{padding:7px 9px;opacity:.75}
+#B .key{width:100%}
+
+/* C · vertical rail on the right edge: icons only, key as a tall bar beside it */
+#C{right:14px;top:50%;transform:translateY(-50%);align-items:center;gap:8px}
+#C .rail{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;border-radius:14px;background:var(--glass);backdrop-filter:blur(14px)}
+#C .rail button{border:0;background:transparent;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;cursor:pointer;opacity:.55}
+#C .rail button[aria-pressed=true]{background:#ffffff1f;opacity:1;box-shadow:inset 0 0 0 1px #ffffff59}
+#C .rail .div{width:22px;height:1px;background:#ffffff33;margin:3px 0}
+#C .rail .edit{opacity:.75}
+#C .vkey{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;opacity:.85;text-shadow:0 1px 6px #000c}
+#C .vkey .bar{width:8px;height:120px;border-radius:4px;background:linear-gradient(0deg,rgba(23,52,97,.35),rgba(30,90,170,.6),rgba(56,139,253,.8),rgba(121,192,255,.92),#e3f2ff);box-shadow:inset 0 0 0 1px #ffffff26}
+
+/* D · key under the picker, edit on the left: reads top to bottom, choose then read */
+#D{right:19px;bottom:98px;flex-direction:column;align-items:flex-end;gap:6px}
+#D .row{display:flex;align-items:center;gap:2px}
+#D .key{width:100%;padding-left:42px}
+
+/* E · one card: header with the pencil, toggles, key at the bottom */
+#E{right:19px;bottom:98px}
+#E .panel{width:280px;padding:10px 12px 12px;border-radius:16px;background:var(--glass);backdrop-filter:blur(14px);border:1px solid #ffffff1f}
+#E .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#E .hd b{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.6}
+#E .hd .bare{width:28px;height:28px}
+#E .hd .bare svg{width:20px;height:20px}
+#E .seg{background:#ffffff0d;width:100%;justify-content:space-between}
+#E .key{margin-top:10px}
+
+/* the editor stand-in, slid in from the right */
+.sheet{position:fixed;z-index:50;right:19px;bottom:190px;width:280px;height:260px;border-radius:16px;background:#14100e8c;backdrop-filter:blur(12px);border:1px solid var(--line);
+  transform:translateX(calc(100% + 60px));transition:transform .5s cubic-bezier(.16,.84,.3,1);padding:12px 14px;font-size:13px}
+.sheet.open{transform:none}
+/* C: the editor opens over the side rail, centred on it, and the rail steps back underneath */
+body.c .sheet{bottom:auto;top:50%;right:14px;transform:translate(calc(100% + 60px),-50%)}
+body.c .sheet.open{transform:translate(0,-50%)}
+#C{transition:opacity .3s}
+body.c.editing #C{opacity:0;pointer-events:none}
+.sheet header{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px}
+.sheet .x{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:#ffffff14;cursor:pointer}
+.sheet p{opacity:.6;font-size:12px}
+</style>
+</head>
+<body>
+<div class="cells"></div>
+
+<nav class="opts" id="opts" aria-label="Layout options">
+  <button data-o="A" aria-pressed="true">A · Stacked (now)</button>
+  <button data-o="B" aria-pressed="false">B · Pencil in the bar</button>
+  <button data-o="C" aria-pressed="false">C · Side rail</button>
+  <button data-o="D" aria-pressed="false">D · Key below</button>
+  <button data-o="E" aria-pressed="false">E · One card</button>
+</nav>
+<div class="why" id="why"></div>
+
+<div class="card"><h3>Summer in Haro Strait</h3>Story card, for scale.</div>
+<div class="ruler"><div class="ticks" id="ticks"></div><div class="needle"></div></div>
+
+<!-- A -->
+<div class="layout on" id="A">
+  <div class="key" data-key><div class="bar"></div><div class="ends"><span>No sightings</span><span>Most</span></div></div>
+  <div class="row"><div class="seg" data-seg></div><button class="bare" data-edit aria-label="Edit presentation style" title="Edit presentation style"></button></div>
+</div>
+<!-- B -->
+<div class="layout" id="B">
+  <div class="key" data-key><div class="bar"></div><div class="ends"><span>No sightings</span><span>Most</span></div></div>
+  <div class="seg" data-seg data-extra="edit"></div>
+</div>
+<!-- C -->
+<div class="layout" id="C">
+  <div class="vkey" data-key><span>Most</span><div class="bar"></div><span>None</span></div>
+  <div class="rail" id="rail"></div>
+</div>
+<!-- D -->
+<div class="layout" id="D">
+  <div class="row"><button class="bare" data-edit aria-label="Edit presentation style" title="Edit presentation style"></button><div class="seg" data-seg></div></div>
+  <div class="key" data-key><div class="bar"></div><div class="ends"><span>No sightings</span><span>Most</span></div></div>
+</div>
+<!-- E -->
+<div class="layout" id="E">
+  <div class="panel">
+    <div class="hd"><b>Presentation</b><button class="bare" data-edit aria-label="Edit presentation style" title="Edit presentation style"></button></div>
+    <div class="seg" data-seg></div>
+    <div class="key" data-key><div class="bar"></div><div class="ends"><span>No sightings</span><span>Most</span></div></div>
+  </div>
+</div>
+
+<section class="sheet" id="sheet" aria-label="Edit Styles">
+  <header>Edit Styles<button class="x" id="x" aria-label="Close">×</button></header>
+  <p>The colour editor (see presentation-colors.html) opens here.</p>
+</section>
+
+<script>
+const PATH = '<svg viewBox="0 0 24 24"><path d="M3 18c3-1 4-6 7-7s4 3 7 1 3-6 4-8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="3" cy="18" r="2" fill="#fff"/><circle cx="21" cy="4" r="2" fill="#fff"/></svg>'
+const GRID = '<svg viewBox="0 0 24 24">' + [[.15,.25,.35,.3],[.25,.5,.7,.45],[.3,.75,1,.6],[.2,.45,.6,.35]].map((r,y) => r.map((o,x) => `<rect x="${2+x*5.2}" y="${2+y*5.2}" width="4.4" height="4.4" rx="1" fill="#fff" opacity="${o}"/>`).join('')).join('') + '</svg>'
+const DOTS = '<svg viewBox="0 0 24 24"><g fill="#fff"><circle cx="5" cy="7" r="2.6"/><circle cx="12.5" cy="4.6" r="2"/><circle cx="18.5" cy="9" r="2.8"/><circle cx="8.5" cy="14" r="2.2"/><circle cx="15.5" cy="16.5" r="2.6"/><circle cx="6" cy="20.5" r="1.7"/></g></svg>'
+const PENCIL = '<svg viewBox="0 0 24 24"><path d="M15.6 3.6a2.6 2.6 0 0 1 3.7 0l1.1 1.1a2.6 2.6 0 0 1 0 3.7L9.2 19.6 4 21l1.4-5.2z" fill="#fff"/><path d="m13.6 5.6 4.8 4.8" stroke="#2b2622" stroke-width="1.6"/></svg>'
+const STYLES = [['path','Path',PATH],['heat','Heat map',GRID],['dots','Dots',DOTS]]
+const on = new Set(['path','heat'])
+
+const WHY = {
+  A:"Today's order. Key sits on top, then the picker, the pencil just right of it. Simple, but three loose pieces.",
+  B:'The pencil joins the picker as its last button, after a divider: one bar, one place to look. The key floats above it.',
+  C:'A slim icon rail on the right edge, middle height, with a tall key beside it. Frees the bottom corner and the ruler; labels show as tooltips. The pencil opens the editor right over the rail.',
+  D:'Choose, then read: the picker first, the key under it next to the ruler. The pencil leads on the left.',
+  E:'Everything in one small glass card: a "Presentation" header with the pencil, the toggles, then the key. Tidiest, but the biggest block.',
+}
+
+function render(){
+  for (const el of document.querySelectorAll('[data-seg]')) {
+    el.innerHTML = STYLES.map(([id, name, svg]) => `<button data-s="${id}" aria-pressed="${on.has(id)}" aria-label="${name}">${svg}<span>${name}</span></button>`).join('')
+      + (el.dataset.extra === 'edit' ? `<span class="div"></span><button class="edit" data-edit aria-label="Edit presentation style" title="Edit presentation style">${PENCIL}</button>` : '')
+  }
+  document.getElementById('rail').innerHTML = STYLES.map(([id, name, svg]) => `<button data-s="${id}" aria-pressed="${on.has(id)}" aria-label="${name}" title="${name}"><span class="ic">${svg}</span></button>`).join('')
+    + `<span class="div"></span><button class="edit" data-edit aria-label="Edit presentation style" title="Edit presentation style"><span class="ic">${PENCIL}</span></button>`
+  for (const b of document.querySelectorAll('.bare[data-edit]')) b.innerHTML = PENCIL
+  for (const k of document.querySelectorAll('[data-key]')) k.style.visibility = on.has('heat') ? 'visible' : 'hidden'
+}
+document.addEventListener('click', e => {
+  const s = e.target.closest('[data-s]')
+  if (s) { const id = s.dataset.s; if (on.has(id)) { if (on.size > 1) on.delete(id) } else on.add(id); render() }
+  if (e.target.closest('[data-edit]')) setEditing(!document.getElementById('sheet').classList.contains('open'))
+})
+function setEditing(open){
+  document.getElementById('sheet').classList.toggle('open', open)
+  document.body.classList.toggle('editing', open)
+}
+document.getElementById('x').addEventListener('click', () => setEditing(false))
+addEventListener('keydown', e => { if (e.key === 'Escape') setEditing(false) })
+document.getElementById('opts').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return
+  document.querySelectorAll('#opts button').forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+  document.querySelectorAll('.layout').forEach(l => l.classList.toggle('on', l.id === b.dataset.o))
+  document.getElementById('why').textContent = WHY[b.dataset.o]
+  document.body.classList.toggle('c', b.dataset.o === 'C')
+})
+document.getElementById('why').textContent = WHY.A
+const M = [['Apr','#7fd18b'],['May','#7fd18b'],['Jun','#ffcf5a'],['Jul','#ffcf5a'],['Aug','#ffcf5a']]
+document.getElementById('ticks').innerHTML = M.map(([m, c]) => `<div class="tick${m === 'Jun' ? ' cur' : ''}" style="--c:${c}"><span>${m}</span><i></i></div>`).join('')
+render()
+</script>
+</body>
+</html>

@@ -1,7 +1,8 @@
 'use client'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
-export type PickerSource = { id: string; name: string; color: string; connected: boolean }
+/** A source the build offers (only sources with data, or live, reach the picker). */
+export type PickerSource = { id: string; name: string; color: string }
 
 export type SubscriptionPickerProps = {
   sources: PickerSource[]
@@ -10,6 +11,8 @@ export type SubscriptionPickerProps = {
   /** true while the picker is off the shown source (the legend fades) */
   onWaiting?: (waiting: boolean) => void
   delay?: number
+  /** the source it starts on (index into sources) */
+  initial?: number
 }
 
 const DUR = 150 // one-row step; the browser's smooth scroll felt slow
@@ -19,9 +22,10 @@ const DUR = 150 // one-row step; the browser's smooth scroll felt slow
  * previous and next sources peek in above and below. The list is drawn three times and the scroll
  * kept in the middle copy, so it comes round past either end. Slot k sits at scrollTop k rows.
  */
-export function SubscriptionPicker({ sources, onShow, onWaiting, delay = 300 }: SubscriptionPickerProps) {
+export function SubscriptionPicker({ sources, onShow, onWaiting, delay = 300, initial = 0 }: SubscriptionPickerProps) {
   const N = sources.length
-  const [active, setActiveState] = useState(0)
+  const [active, setActiveState] = useState(initial)
+  const start = useRef(initial) // only the first one counts; after that the picker leads
   const subsRef = useRef<HTMLElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const cb = useRef({ onShow, onWaiting, delay })
@@ -47,8 +51,8 @@ export function SubscriptionPicker({ sources, onShow, onWaiting, delay = 300 }: 
     let dragged = false
     let hover = false
     let wheelAcc = 0
-    let act = 0
-    let shown = 0
+    let act = start.current
+    let shown = start.current
 
     const toSlot = (k: number, smooth = true) => {
       cancelAnimationFrame(anim)
@@ -265,7 +269,7 @@ export function SubscriptionPicker({ sources, onShow, onWaiting, delay = 300 }: 
     list.addEventListener('pointerdown', onDown)
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
-    toSlot(N, false)
+    toSlot(N + act, false)
 
     return () => {
       cancelAnimationFrame(anim)
@@ -314,7 +318,6 @@ export function SubscriptionPicker({ sources, onShow, onWaiting, delay = 300 }: 
                   <span className="in">
                     <i />
                     {s.name}
-                    {!s.connected && <span className="off"> · not connected</span>}
                     <span className="chev" aria-hidden="true">
                       ▾
                     </span>

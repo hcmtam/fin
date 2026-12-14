@@ -1,6 +1,6 @@
 import type { FeatureCollection, LineString } from 'geojson'
 import type { ExpressionSpecification } from 'maplibre-gl'
-import { drawnSegments, type PathNode } from './year'
+import { drawnSegments, seasonMonths, type PathNode } from './year'
 
 /** The whole year's path per track, in the order given (drawn faint and dashed under the progress line). */
 export function fullCollection(nodes: Record<string, PathNode[]>, ids: string[]): FeatureCollection<LineString, { pod: string }> {
@@ -19,16 +19,17 @@ export function fullCollection(nodes: Record<string, PathNode[]>, ids: string[])
   }
 }
 
-/** The path drawn so far at time t, one feature per solid/inferred run. */
+/** The path drawn at time t, one feature per solid/inferred run; with `from`, only from there on. */
 export function drawnCollection(
   nodes: Record<string, PathNode[]>,
   ids: string[],
   t: number,
+  from?: number,
 ): FeatureCollection<LineString, { pod: string; inferred: boolean }> {
   return {
     type: 'FeatureCollection',
     features: ids.flatMap((pod) =>
-      drawnSegments(nodes[pod] ?? [], t)
+      drawnSegments(nodes[pod] ?? [], t, from)
         .filter((s) => s.coords.length > 1)
         .map((s) => ({
           type: 'Feature' as const,
@@ -39,10 +40,10 @@ export function drawnCollection(
   }
 }
 
-/** Sightings up to the current whole month, for the visible groups; sightings with no group always show. */
+/** Sightings in the ruler's season, for the visible groups; sightings with no group always show. */
 export const dotsFilter = (t: number, groups: string[]) =>
   [
     'all',
-    ['<=', ['get', 'm'], Math.floor(t)],
+    ['in', ['get', 'm'], ['literal', seasonMonths(t)]],
     ['any', ['==', ['typeof', ['get', 'pod']], 'null'], ['in', ['get', 'pod'], ['literal', groups]]],
   ] as unknown as ExpressionSpecification // 'typeof' is missing from the style-spec types
