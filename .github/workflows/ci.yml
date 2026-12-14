@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      # the ETL and the build read this one
+      db:
+        image: postgis/postgis:16-3.4
+        env: { POSTGRES_DB: orca, POSTGRES_USER: fin, POSTGRES_PASSWORD: fin }
+        ports: ["5440:5432"]
+        options: --health-cmd "pg_isready -U fin -d orca" --health-interval 5s --health-retries 10
+      # the ETL tests drop and rebuild the schema in this one
+      db_test:
+        image: postgis/postgis:16-3.4
+        env: { POSTGRES_DB: orca, POSTGRES_USER: fin, POSTGRES_PASSWORD: fin }
+        ports: ["5441:5432"]
+        options: --health-cmd "pg_isready -U fin -d orca" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://fin:fin@localhost:5440/orca
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.4.4 }
+      - run: bun install --frozen-lockfile
+      - name: Unit and ETL tests
+        run: bun run test
+      - name: Load the database
+        run: bun run etl --source mock,gbif
+      - name: Install Playwright's browser deps
+        run: bunx --cwd apps/web playwright install-deps chromium
+      - name: End-to-end tests
+        run: bun run e2e
+        env: { CI: "true" }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-results, path: apps/web/test-results, retention-days: 7 }

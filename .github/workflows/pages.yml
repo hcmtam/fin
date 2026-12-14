@@ -1,0 +1,50 @@
+name: Deploy to GitHub Pages
+
+# The database is only used at build time: load it, build the static export, publish the files.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env: { POSTGRES_DB: orca, POSTGRES_USER: fin, POSTGRES_PASSWORD: fin }
+        ports: ["5440:5432"]
+        options: --health-cmd "pg_isready -U fin -d orca" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://fin:fin@localhost:5440/orca
+      # served from https://<user>.github.io/fin/
+      NEXT_BASE_PATH: /fin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.4.4 }
+      - run: bun install --frozen-lockfile
+      - run: bun run etl --source mock,gbif
+      # a production build: mock rows are in the database but never reach the page
+      - run: bun run build
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: apps/web/out }
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

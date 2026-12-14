@@ -8,6 +8,15 @@
 
 <p align="center">Follow orcas through the Salish Sea across four seasons.</p>
 
+<p align="center">
+  <a href="https://hcmtam.github.io/fin/"><b>Open the live site</b></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/hcmtam/fin/actions/workflows/ci.yml"><img src="https://github.com/hcmtam/fin/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/hcmtam/fin/actions/workflows/pages.yml"><img src="https://github.com/hcmtam/fin/actions/workflows/pages.yml/badge.svg" alt="Deploy"></a>
+</p>
+
 <br>
 
 <p align="center">
@@ -47,6 +56,10 @@
     <td width="30%">Change the colours of the paths, the heat map and the dots.</td>
     <td width="70%"><img src="docs/readme/edit-styles.png" alt="Edit Styles: colours for the path, the heat map grid and the seasonal dots" width="100%"></td>
   </tr>
+  <tr>
+    <td width="30%">See graph: sightings and whale days by month, above the ruler. Scroll, drag or click it to move through the year. It follows the ruler too.</td>
+    <td width="70%"><img src="docs/readme/see-graph.png" alt="The month graph above the ruler on July: the July bar lit, the needle on July, the ruler below on Jul" width="100%"></td>
+  </tr>
 </table>
 
 ## Data sources
@@ -57,6 +70,18 @@
 | **OBIS** | Ocean biodiversity records |
 
 Map tiles: © Stadia Maps © OpenMapTiles © OpenStreetMap contributors.
+
+## Built with
+
+| Area | Choice | Why |
+|---|---|---|
+| App | Next.js 15 (static export), React 19, TypeScript | The database is read at build time, so the live site is plain files on GitHub Pages. |
+| Map | [MapLibre GL JS](https://maplibre.org/) 4.7 | The open-source fork of Mapbox GL JS, with the same API and no access token. Raster basemap tiles from Stadia Maps, OpenStreetMap and Thunderforest. Sightings, the heat grid and paths are GeoJSON layers drawn on the GPU. |
+| Animation | [GSAP](https://gsap.com/) 3 | Play and seek tweens that move the year. |
+| Charts | Hand-written SVG, with [d3-scale and d3-shape](https://d3js.org/) for the month graph | No chart library. The month graph loads only when See graph is first turned on. |
+| Data | PostgreSQL 16 + PostGIS 3.4, a Bun ETL | Loads GBIF, routes weekly paths through water (A\*) and fails the build if a path crosses land. |
+| Content | `content/story.json`, checked by `lib/story.ts` | Each month card is a versioned record (`id`, `version`, `status`, `updatedAt`), shaped for a headless CMS. See [the content model](docs/superpowers/specs/2026-12-06-story-cards-design.md). |
+| Tests | Vitest, Testing Library, Playwright | See [Tests](#tests). |
 
 ## How it's built
 
@@ -115,13 +140,46 @@ GBIF.org (2026) GBIF Occurrence Download, *Orcinus orca*. https://doi.org/10.154
 
 OBIS records are fetched live and keep the licence of their dataset.
 
+## Accessibility
+
+- **Keyboard.** The month ruler is a `role="slider"`: arrow keys step a month, and it reads out the month and season (`aria-valuetext`). Every picker, sheet and dialog is a real button or dialog, with visible focus. Dialogs close on Escape.
+- **Screen readers.** Each story-card chart has a hidden table of its twelve values, with the card's month marked. The year filter's bars are buttons labelled with the year and its count of sightings. The month graph is a pointer shortcut. The ruler is the keyboard and screen-reader way to move through the year.
+- **Reduced motion.** `prefers-reduced-motion` turns off the map's camera flights, the ruler's seek animation and every CSS animation. Play only runs when the reader presses it.
+- **Colour.** The heat map's presets get lighter at every step, with or without simulated deuteranopia. A unit test checks this, so the order reads from lightness alone. Season colours always appear with the season named in text.
+- **Checked by.** Lighthouse Accessibility is 100. Playwright drives the ruler by keyboard.
+
+## Performance
+
+Lighthouse 12 on the production build, served locally, one run each. "Mobile" is Lighthouse's emulated mid-range phone, with the CPU slowed 4×. Scores move a few points between runs.
+
+| Device | Performance | Accessibility | Best practices | SEO | LCP | TBT | CLS |
+|---|---|---|---|---|---|---|---|
+| Desktop | 95 | 100 | 74 | 100 | 1.5 s | 0 ms | 0 |
+| Mobile | 77 | 100 | 75 | 100 | 6.3 s | 40 ms | 0 |
+
+First-load JavaScript is 172 kB. The month graph and its d3 modules load only when See graph is first turned on. The whole static site is 3.1 MB.
+
+On a phone the largest paint is the story card's photo, loaded from Wikimedia's servers. Third-party map tiles cost the Best Practices points.
+
+<p>
+  <img src="docs/readme/mobile-map.png" alt="The map page on a phone: GBIF sightings near Nanaimo, the intro card and the month ruler" width="260">
+</p>
+
 ## Tests
 
-- **Unit tests (Vitest):** the web app's data, map and story logic, and its components.
+CI runs on every push and pull request. It starts two PostGIS containers, runs all unit and ETL tests, loads the database and runs the end-to-end tests ([workflow](.github/workflows/ci.yml)).
+
+- **Unit tests (Vitest):** the web app's data, map, story and graph logic, and its components.
 - **ETL tests (Vitest):** loading, paths and water routing, against a test PostGIS on port 5441.
-- **End to end (Playwright):** the assembled story in a real browser, from a preview build.
+- **End to end (Playwright):** the assembled story in a real browser, from a preview build, and See graph moving the ruler and following it.
 
 ```bash
 bun run test
 bun run e2e
 ```
+
+## Deploy
+
+Every push to `main` builds the site and publishes it to GitHub Pages ([workflow](.github/workflows/pages.yml)).
+The build loads a fresh PostGIS from the files in the repo, so `datasource/` and `etl/data/land-salish.geojson` must be committed.
+It sets `NEXT_BASE_PATH=/fin` so the site works under `hcmtam.github.io/fin/`.
