@@ -106,11 +106,6 @@ For each week with at least three sightings, Fin takes the centroid and keeps th
 The ETL links these weekly points through water: A\* on a land mask of about 0.7 km cells, then straightened into a few runs.
 It fails if any line still crosses land.
 
-**Mock data stays out of production.**
-Pod paths for development come from an illustrative mock source.
-A production build reads only the real sources, so mock rows never reach the page, even when they are in the database.
-`FIN_DATA=dev` includes them for previews and tests.
-
 ## Run locally
 
 Needs Bun and Docker.
