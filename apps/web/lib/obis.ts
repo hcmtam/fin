@@ -3,15 +3,13 @@ import type { SourceData } from './geo'
 import { seasonOf } from './year'
 
 /**
- * OBIS connector: the browser asks the OBIS occurrence API for the orca records inside the map's
- * view, as it moves. Each record comes back with its position and date, so the month ruler,
- * year filter, dots and heat grid all work as for the stored sources. https://api.obis.org
+ * OBIS connector: the browser asks the OBIS occurrence API for orca records, tile by tile as the
+ * map moves (obisTiles.ts). Each record comes back with its position and date, so the month
+ * ruler, year filter, dots and heat grid all work as for the stored sources. https://api.obis.org
  */
 
 export const OBIS_URL = 'https://api.obis.org/v3/occurrence'
 export const OBIS_TAXON = 'Orcinus orca'
-/** Records per view: OBIS returns them in id order, so a capped set is an even sample of the area. */
-export const OBIS_MAX = 5000
 
 export type ObisRecord = { id: string; decimalLongitude: number; decimalLatitude: number; eventDate?: string | null }
 export type ObisResult = { sightings: SourceData['sightings']; years: [number, number] | null; total: number }
@@ -25,17 +23,6 @@ export function viewWkt([w, s, e, n]: View): string {
   const S = r4(Math.max(-90, s))
   const N = r4(Math.min(90, n))
   return `POLYGON((${W} ${S},${E} ${S},${E} ${N},${W} ${N},${W} ${S}))`
-}
-
-/** The occurrence query for a view: only the fields the map needs. */
-export function obisUrl(view: View, size = OBIS_MAX): string {
-  const q = new URLSearchParams({
-    scientificname: OBIS_TAXON,
-    geometry: viewWkt(view),
-    fields: 'id,decimalLongitude,decimalLatitude,eventDate',
-    size: String(size),
-  })
-  return `${OBIS_URL}?${q}`
 }
 
 /** "2019-07-10T19:20:25-07:00", "2019-07", "2019-07-01/2019-07-03" -> { y, m } (m 0-11), or null. */
@@ -68,13 +55,4 @@ export function toSightings(records: ObisRecord[]): Omit<ObisResult, 'total'> {
     })
   }
   return { sightings: { type: 'FeatureCollection', features }, years }
-}
-
-/** Fetch the orca records in a view. Throws on a network or API error; pass a signal to cancel. */
-export async function fetchObis(view: View, opts: { signal?: AbortSignal; fetcher?: typeof fetch } = {}): Promise<ObisResult> {
-  const res = await (opts.fetcher ?? fetch)(obisUrl(view), { signal: opts.signal })
-  if (!res.ok) throw new Error(`OBIS answered ${res.status}`)
-  const body = (await res.json()) as { total?: number; results?: ObisRecord[] }
-  const records = body.results ?? []
-  return { ...toSightings(records), total: body.total ?? records.length }
 }

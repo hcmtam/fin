@@ -17,7 +17,6 @@ import { countByYear, latestYears, yearSpan } from '@/lib/yearFilter'
 import { yearStore } from '@/lib/yearStore'
 import type { View } from '@/lib/densityGrid'
 import type { SourceData } from '@/lib/geo'
-import { OBIS_MAX } from '@/lib/obis'
 import { LoadingOrca } from './LoadingOrca'
 import { FinMap, type MapView } from './FinMap'
 import { PodLegend } from './PodLegend'
@@ -340,9 +339,7 @@ export function FinStory({ geo, story }: FinStoryProps) {
               ? 'OBIS is not responding. Move the map to try again.'
               : obis.status === 'loading' || !obis.result
                 ? 'Loading OBIS sightings in view…'
-                : obis.result.total > OBIS_MAX
-                  ? `Showing ${OBIS_MAX.toLocaleString()} of ${obis.result.total.toLocaleString()} OBIS sightings in view`
-                  : null}
+                : null}
           </div>
         )}
       </div>

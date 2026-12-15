@@ -1,0 +1,61 @@
+import { describe, expect, it, vi } from 'vitest'
+import { viewWkt } from './obis'
+import { ancestors, fetchTile, PAGE, pageUrl, recordsInView, tilesFor, tileView } from './obisTiles'
+
+describe('OBIS tiles', () => {
+  it('covers a regional view with a few level 5 tiles', () => {
+    const t = tilesFor([-125, 47, -122, 50])
+    expect(t.every((x) => x.g === 5)).toBe(true)
+    expect(t.length).toBeLessThanOrEqual(4)
+  })
+
+  it('steps to a coarser level for a world view', () => {
+    const t = tilesFor([-180, -85, 180, 85])
+    expect(t.length).toBeLessThanOrEqual(24)
+    expect(t[0]!.g).toBeLessThan(5)
+  })
+
+  it('lists parents nearest first', () => {
+    expect(ancestors({ g: 2, x: 3, y: 1 })).toEqual([{ g: 1, x: 1, y: 0 }, { g: 0, x: 0, y: 0 }])
+  })
+
+  it('pages with after until a short page', async () => {
+    const full = Array.from({ length: PAGE }, (_, i) => ({ id: `a${i}`, decimalLongitude: 0, decimalLatitude: 0 }))
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: full }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [{ id: 'b', decimalLongitude: 0, decimalLatitude: 0 }] }) })
+    const r = await fetchTile({ g: 5, x: 1, y: 1 }, { fetcher: fetcher as unknown as typeof fetch })
+    expect(r.requests).toBe(2)
+    expect(r.records).toHaveLength(PAGE + 1)
+    expect(fetcher.mock.calls[1]![0]).toContain(`after=a${PAGE - 1}`)
+  })
+
+  it('asks OBIS for the orcas in a tile, only the fields the map needs', () => {
+    const t = { g: 5, x: 4, y: 11 }
+    const u = new URL(pageUrl(t))
+    expect(u.origin + u.pathname).toBe('https://api.obis.org/v3/occurrence')
+    expect(u.searchParams.get('scientificname')).toBe('Orcinus orca')
+    expect(u.searchParams.get('geometry')).toBe(viewWkt(tileView(t)))
+    expect(u.searchParams.get('fields')).toBe('id,decimalLongitude,decimalLatitude,eventDate')
+    expect(u.searchParams.get('size')).toBe(String(PAGE))
+    expect(u.searchParams.has('after')).toBe(false)
+  })
+
+  it('the tiles for a view cover all of it', () => {
+    const view: [number, number, number, number] = [-124, 47.5, -123, 48.5]
+    const areas = tilesFor(view).map(tileView)
+    const inside = ([lon, lat]: [number, number]) => areas.some(([w, s, e, n]) => lon >= w && lon <= e && lat >= s && lat <= n)
+    for (const p of [[-124, 47.5], [-123, 48.5], [-123.5, 48]] as [number, number][]) expect(inside(p)).toBe(true)
+  })
+
+  it('throws when OBIS answers with an error', async () => {
+    const fetcher = async () => new Response('down', { status: 503 })
+    await expect(fetchTile({ g: 5, x: 4, y: 11 }, { fetcher: fetcher as unknown as typeof fetch })).rejects.toThrow('OBIS answered 503')
+  })
+
+  it('keeps each record once and only inside the view', () => {
+    const a = { id: '1', decimalLongitude: 1, decimalLatitude: 1 }
+    const b = { id: '2', decimalLongitude: 9, decimalLatitude: 9 }
+    expect(recordsInView([[a, b], [a]], [0, 0, 5, 5])).toEqual([a])
+  })
+})

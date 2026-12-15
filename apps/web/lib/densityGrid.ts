@@ -23,8 +23,8 @@ const tileY = (lat: number, g: number) => {
   const r = (lat * Math.PI) / 180
   return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** g
 }
-const lonOf = (x: number, g: number) => (x / 2 ** g) * 360 - 180
-const latOf = (y: number, g: number) => (180 / Math.PI) * Math.atan(Math.sinh(Math.PI - (2 * Math.PI * y) / 2 ** g))
+export const lonOf = (x: number, g: number) => (x / 2 ** g) * 360 - 180
+export const latOf = (y: number, g: number) => (180 / Math.PI) * Math.atan(Math.sinh(Math.PI - (2 * Math.PI * y) / 2 ** g))
 
 /** [west, south, east, north] in degrees */
 export type View = [number, number, number, number]
