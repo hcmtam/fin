@@ -178,3 +178,12 @@ bun run e2e
 Every push to `main` builds the site and publishes it to GitHub Pages ([workflow](.github/workflows/pages.yml)).
 The build loads a fresh PostGIS from the files in the repo, so `datasource/` and `etl/data/land-salish.geojson` must be committed.
 It sets `NEXT_BASE_PATH=/fin` so the site works under `hcmtam.github.io/fin/`.
+
+## Licence
+
+- **Code:** MIT. See [LICENSE](LICENSE).
+- **Data:** GBIF and OBIS records keep the licence of their source datasets
+  (CC0, CC BY 4.0, CC BY-NC 4.0), not the code's licence. Cite the GBIF download when reusing them:
+  GBIF.org (2026) GBIF Occurrence Download https://doi.org/10.15468/dl.XXXXXX
+- **Land outlines:** Natural Earth, public domain.
+- **Map tiles:** © Stadia Maps, © OpenMapTiles, © OpenStreetMap contributors.
