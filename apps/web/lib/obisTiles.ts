@@ -1,5 +1,6 @@
 import { cellRange, latOf, lonOf, type View } from './densityGrid'
 import { OBIS_TAXON, OBIS_URL, viewWkt, type ObisRecord } from './obis'
+import type { TileIndex, TileRow } from './obisTileFiles'
 
 /**
  * OBIS by fixed tiles: the view is split into tiles on the map's tile grid; each tile is asked for
@@ -70,6 +71,37 @@ export async function fetchTile(t: Tile, opts: { signal?: AbortSignal; fetcher?:
     after = page[page.length - 1]!.id
   }
   return { records, requests }
+}
+
+/** The pre-built tiles' index (scripts/obis-tiles.ts), or null when the files were not built (local dev). */
+export async function loadIndex(base: string, fetcher: typeof fetch = fetch): Promise<TileIndex | null> {
+  try {
+    const res = await fetcher(`${base}/obis-tiles/index.json`)
+    if (!res.ok) return null
+    const index = (await res.json()) as TileIndex
+    return Array.isArray(index?.tiles) ? index : null
+  } catch {
+    return null
+  }
+}
+
+/** A tile from the pre-built files: a tile not in the index has no records and costs no request. */
+export async function fetchStaticTile(
+  t: Tile,
+  base: string,
+  index: TileIndex,
+  fetcher: typeof fetch = fetch,
+  signal?: AbortSignal,
+): Promise<{ records: ObisRecord[]; requests: number }> {
+  const key = tileKey(t)
+  if (!index.tiles.includes(key)) return { records: [], requests: 0 }
+  const res = await fetcher(`${base}/obis-tiles/${key}.json`, { signal })
+  if (!res.ok) throw new Error(`tile ${key} answered ${res.status}`)
+  const rows = (await res.json()) as TileRow[]
+  return {
+    records: rows.map(([lon, lat, date], i) => ({ id: `${key}#${i}`, decimalLongitude: lon, decimalLatitude: lat, eventDate: date })),
+    requests: 1,
+  }
 }
 
 /** Records from several tiles, each once (a point on a shared edge can come back from both), inside the view. */

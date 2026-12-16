@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { viewWkt } from './obis'
-import { ancestors, fetchTile, PAGE, pageUrl, recordsInView, tilesFor, tileView } from './obisTiles'
+import { ancestors, fetchStaticTile, fetchTile, loadIndex, PAGE, pageUrl, recordsInView, tilesFor, tileView } from './obisTiles'
 
 describe('OBIS tiles', () => {
   it('covers a regional view with a few level 5 tiles', () => {
@@ -57,5 +57,36 @@ describe('OBIS tiles', () => {
     const a = { id: '1', decimalLongitude: 1, decimalLatitude: 1 }
     const b = { id: '2', decimalLongitude: 9, decimalLatitude: 9 }
     expect(recordsInView([[a, b], [a]], [0, 0, 5, 5])).toEqual([a])
+  })
+
+  describe('pre-built tile files', () => {
+    const index = { taken: '2026-12-15T06:00:00Z', total: 1, tiles: ['5/5/11'] }
+
+    it('a tile not in the index is empty and costs no request', async () => {
+      const fetcher = vi.fn()
+      const r = await fetchStaticTile({ g: 5, x: 9, y: 9 }, '/fin', index, fetcher as unknown as typeof fetch)
+      expect(fetcher).not.toHaveBeenCalled()
+      expect(r).toEqual({ records: [], requests: 0 })
+    })
+
+    it('reads a tile file under the base path, as OBIS records', async () => {
+      const fetcher = vi.fn(async (_url: string) => new Response(JSON.stringify([[-123.2, 48.5, '2019-07-10']])))
+      const r = await fetchStaticTile({ g: 5, x: 5, y: 11 }, '/fin', index, fetcher as unknown as typeof fetch)
+      expect(fetcher.mock.calls[0]![0]).toBe('/fin/obis-tiles/5/5/11.json')
+      expect(r.requests).toBe(1)
+      expect(r.records).toHaveLength(1)
+      expect(r.records[0]).toMatchObject({ decimalLongitude: -123.2, decimalLatitude: 48.5, eventDate: '2019-07-10' })
+    })
+
+    it('has no index when the files were not built', async () => {
+      const fetcher = async () => new Response('', { status: 404 })
+      expect(await loadIndex('', fetcher as unknown as typeof fetch)).toBeNull()
+    })
+
+    it('reads the index when it is there', async () => {
+      const fetcher = vi.fn(async (_url: string) => new Response(JSON.stringify(index)))
+      expect(await loadIndex('/fin', fetcher as unknown as typeof fetch)).toEqual(index)
+      expect(fetcher.mock.calls[0]![0]).toBe('/fin/obis-tiles/index.json')
+    })
   })
 })
