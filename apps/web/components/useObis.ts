@@ -5,7 +5,8 @@ import { toSightings, type ObisRecord, type ObisResult } from '@/lib/obis'
 import type { TileIndex } from '@/lib/obisTileFiles'
 import { ancestors, fetchStaticTile, fetchTile, loadIndex, pool, recordsInView, tileKey, tilesFor, type Tile } from '@/lib/obisTiles'
 
-export type ObisState = { status: 'idle' | 'loading' | 'ready' | 'error'; result: ObisResult | null }
+/** taken: when the pre-built tiles were made, null when read live from OBIS, undefined until known. */
+export type ObisState = { status: 'idle' | 'loading' | 'ready' | 'error'; result: ObisResult | null; taken?: string | null }
 
 const PAUSE = 400 // ms the map must rest before asking OBIS
 const KEEP_RECORDS = 60000 // records held; the whole OBIS orca set is about 39k
@@ -35,16 +36,20 @@ export function useObis(active: boolean, view: View | null): ObisState {
     const tiles = tilesFor(view)
     const show = () => {
       const recs = recordsInView([...new Set(tiles.map((t) => c.get(tileKey(held(t)!)) ?? []))], view)
-      setState({ status: 'ready', result: { ...toSightings(recs), total: recs.length } })
+      setState((st) => ({ status: 'ready', result: { ...toSightings(recs), total: recs.length }, taken: st.taken }))
     }
     const missing = tiles.filter((t) => !held(t))
     if (!missing.length) return show()
 
     const ctl = new AbortController()
     const timer = setTimeout(() => {
-      setState((s) => ({ status: 'loading', result: s.result }))
+      setState((s) => ({ ...s, status: 'loading' }))
       index.current ??= loadIndex(BASE)
       index.current
+        .then((ix) => {
+          setState((st) => ({ ...st, taken: ix ? ix.taken : null }))
+          return ix
+        })
         .then((ix) =>
           pool(missing, PARALLEL, async (t) => {
             const r = ix ? await fetchStaticTile(t, BASE, ix, fetch, ctl.signal) : await fetchTile(t, { signal: ctl.signal })
@@ -62,7 +67,7 @@ export function useObis(active: boolean, view: View | null): ObisState {
           show()
         })
         .catch(() => {
-          if (!ctl.signal.aborted) setState((s) => ({ status: 'error', result: s.result }))
+          if (!ctl.signal.aborted) setState((s) => ({ ...s, status: 'error' }))
         })
     }, PAUSE)
     return () => {

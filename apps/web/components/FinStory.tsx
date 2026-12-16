@@ -30,6 +30,7 @@ import { ThemePicker } from './ThemePicker'
 import { Toolbar } from './Toolbar'
 import { StyleEditor } from './StyleEditor'
 import { YearPicker } from './YearPicker'
+import { obisNote } from '@/lib/obis'
 import { useObis } from './useObis'
 
 // the month graph and its d3 modules load only when See graph is first turned on
@@ -416,6 +417,7 @@ export function FinStory({ geo, story }: FinStoryProps) {
             <p>{story.dataNote}</p>
             {story.mockNote && <p>{story.mockNote}</p>}
             <p className="src">{story.attribution}</p>
+            {obisNote(obis.taken) && <p className="src">{obisNote(obis.taken)}</p>}
             <h3>Story sources</h3>
             <ul>
               {credits.sources.map((s) => (

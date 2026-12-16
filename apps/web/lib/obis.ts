@@ -56,3 +56,14 @@ export function toSightings(records: ObisRecord[]): Omit<ObisResult, 'total'> {
   }
   return { sightings: { type: 'FeatureCollection', features }, years }
 }
+
+/**
+ * The About dialog's line on OBIS: when the pre-built tiles were made (ISO time), that the records
+ * come live from OBIS (null: no pre-built files), or nothing before OBIS was first shown (undefined).
+ */
+export function obisNote(taken: string | null | undefined): string | null {
+  if (taken === undefined) return null
+  if (taken === null) return 'OBIS data fetched live'
+  const day = new Date(taken).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+  return `OBIS data as of ${day}`
+}

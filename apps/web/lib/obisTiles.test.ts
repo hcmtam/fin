@@ -70,7 +70,7 @@ describe('OBIS tiles', () => {
     })
 
     it('reads a tile file under the base path, as OBIS records', async () => {
-      const fetcher = vi.fn(async (_url: string) => new Response(JSON.stringify([[-123.2, 48.5, '2019-07-10']])))
+      const fetcher = vi.fn<(url: string) => Promise<Response>>(async () => new Response(JSON.stringify([[-123.2, 48.5, '2019-07-10']])))
       const r = await fetchStaticTile({ g: 5, x: 5, y: 11 }, '/fin', index, fetcher as unknown as typeof fetch)
       expect(fetcher.mock.calls[0]![0]).toBe('/fin/obis-tiles/5/5/11.json')
       expect(r.requests).toBe(1)
@@ -84,7 +84,7 @@ describe('OBIS tiles', () => {
     })
 
     it('reads the index when it is there', async () => {
-      const fetcher = vi.fn(async (_url: string) => new Response(JSON.stringify(index)))
+      const fetcher = vi.fn<(url: string) => Promise<Response>>(async () => new Response(JSON.stringify(index)))
       expect(await loadIndex('/fin', fetcher as unknown as typeof fetch)).toEqual(index)
       expect(fetcher.mock.calls[0]![0]).toBe('/fin/obis-tiles/index.json')
     })

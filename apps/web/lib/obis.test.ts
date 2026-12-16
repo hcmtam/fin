@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seasonOf } from './year'
-import { eventYearMonth, toSightings, viewWkt } from './obis'
+import { eventYearMonth, obisNote, toSightings, viewWkt } from './obis'
 
 const view: [number, number, number, number] = [-123.29, 48.44, -122.991, 49.03]
 
@@ -35,5 +35,11 @@ describe('OBIS connector', () => {
   it('gives a month-only record no day', () => {
     const { sightings } = toSightings([{ id: 'a', decimalLongitude: -123.2, decimalLatitude: 48.47, eventDate: '2009-09' }])
     expect(sightings.features[0]!.properties.d).toBeUndefined()
+  })
+
+  it('says how fresh the OBIS records are', () => {
+    expect(obisNote('2026-12-15T06:00:00Z')).toBe('OBIS data as of 15 Dec 2026')
+    expect(obisNote(null)).toBe('OBIS data fetched live')
+    expect(obisNote(undefined)).toBeNull()
   })
 })

@@ -95,6 +95,12 @@ describe('useObis, live OBIS tiles (no pre-built files)', () => {
     expect(result.current.result?.total).toBe(0)
   })
 
+  it('reports that the records are live', async () => {
+    const { result } = renderHook(({ v }) => useObis(true, v), { initialProps: { v: SALISH } })
+    await settle()
+    expect(result.current.taken).toBeNull()
+  })
+
   it('asks for nothing while the source is not shown', async () => {
     renderHook(() => useObis(false, SALISH))
     await settle()
@@ -141,6 +147,13 @@ describe('useObis, pre-built tile files', () => {
     rerender({ v: SALISH })
     await settle()
     expect(result.current.result?.sightings.features).toHaveLength(1)
+  })
+
+  it('reports when the tiles were made', async () => {
+    const { result } = renderHook(({ v }) => useObis(true, v), { initialProps: { v: SALISH } })
+    expect(result.current.taken).toBeUndefined()
+    await settle()
+    expect(result.current.taken).toBe('2026-12-15T06:00:00Z')
   })
 
   it('a view with no tiles in the index is empty and asks for nothing', async () => {
