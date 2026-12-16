@@ -5,3 +5,4 @@ etl/data/*.zip
 .DS_Store
 docs/preview/
 docs/superpowers/
+apps/web/public/obis-tiles/
