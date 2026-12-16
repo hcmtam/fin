@@ -42,7 +42,14 @@ export function bucket(records: ObisRecord[], maxLevel = TILE_LEVEL): Map<string
   return out
 }
 
-/** Throws when fewer than 90% of the records OBIS reports came back: never publish a partial set. */
+/** Fewest records a real OBIS orca answer has (about 38k in December 2026): below this, OBIS is broken. */
+export const MIN_TOTAL = 30000
+
+/**
+ * Throws unless OBIS reported a plausible total and at least 90% of it came back: a weekly build
+ * must never publish an empty or partial set (the failed build keeps the live site as it was).
+ */
 export function checkComplete(fetched: number, total: number): void {
+  if (!Number.isFinite(total) || total < MIN_TOTAL) throw new Error(`OBIS reported ${total} records (expected at least ${MIN_TOTAL}); refusing to write`)
   if (fetched < 0.9 * total) throw new Error(`OBIS gave ${fetched} of ${total} records; refusing to write a partial set`)
 }

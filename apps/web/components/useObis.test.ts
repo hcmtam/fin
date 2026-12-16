@@ -156,6 +156,25 @@ describe('useObis, pre-built tile files', () => {
     expect(result.current.taken).toBe('2026-12-15T06:00:00Z')
   })
 
+  it('a failed index load is retried on the next view, not taken as "no files"', async () => {
+    let failNext = true
+    const flaky = vi.fn(async (url: string) => {
+      if (url.endsWith('/obis-tiles/index.json') && failNext) {
+        failNext = false
+        throw new TypeError('network')
+      }
+      return fetcher(url)
+    })
+    vi.stubGlobal('fetch', flaky)
+    const { rerender, result } = renderHook(({ v }) => useObis(true, v), { initialProps: { v: SALISH } })
+    await settle()
+    expect(result.current.status).toBe('ready') // this view falls back to live OBIS
+    rerender({ v: EAST })
+    await settle()
+    expect(calls('/obis-tiles/index.json')).toBe(1) // the retry, through the stub
+    expect(result.current.taken).toBe('2026-12-15T06:00:00Z')
+  })
+
   it('a view with no tiles in the index is empty and asks for nothing', async () => {
     const { result } = renderHook(({ v }) => useObis(true, v), { initialProps: { v: EAST } })
     await settle()

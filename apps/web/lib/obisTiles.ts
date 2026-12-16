@@ -73,16 +73,17 @@ export async function fetchTile(t: Tile, opts: { signal?: AbortSignal; fetcher?:
   return { records, requests }
 }
 
-/** The pre-built tiles' index (scripts/obis-tiles.ts), or null when the files were not built (local dev). */
+/**
+ * The pre-built tiles' index (scripts/obis-tiles.ts), or null when the files were not built (a 404,
+ * as in local dev). Any other failure throws, so the caller can try again rather than settle on live OBIS.
+ */
 export async function loadIndex(base: string, fetcher: typeof fetch = fetch): Promise<TileIndex | null> {
-  try {
-    const res = await fetcher(`${base}/obis-tiles/index.json`)
-    if (!res.ok) return null
-    const index = (await res.json()) as TileIndex
-    return Array.isArray(index?.tiles) ? index : null
-  } catch {
-    return null
-  }
+  const res = await fetcher(`${base}/obis-tiles/index.json`)
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error(`tile index answered ${res.status}`)
+  const index = (await res.json()) as TileIndex
+  if (!Array.isArray(index?.tiles)) throw new Error('tile index is malformed')
+  return index
 }
 
 /** A tile from the pre-built files: a tile not in the index has no records and costs no request. */
@@ -101,6 +102,17 @@ export async function fetchStaticTile(
   return {
     records: rows.map(([lon, lat, date], i) => ({ id: `${key}#${i}`, decimalLongitude: lon, decimalLatitude: lat, eventDate: date })),
     requests: 1,
+  }
+}
+
+/** Drop the oldest tiles (a Map keeps insertion order) until at most `keep` records are held, sparing `needed`. */
+export function evict(cache: Map<string, ObisRecord[]>, keep: number, needed: Set<string>): void {
+  let total = [...cache.values()].reduce((n, l) => n + l.length, 0)
+  for (const [k, l] of cache) {
+    if (total <= keep) break
+    if (needed.has(k)) continue
+    cache.delete(k)
+    total -= l.length
   }
 }
 

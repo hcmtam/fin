@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { viewWkt } from './obis'
-import { ancestors, fetchStaticTile, fetchTile, loadIndex, PAGE, pageUrl, recordsInView, tilesFor, tileView } from './obisTiles'
+import { ancestors, evict, fetchStaticTile, fetchTile, loadIndex, PAGE, pageUrl, recordsInView, tilesFor, tileView } from './obisTiles'
 
 describe('OBIS tiles', () => {
   it('covers a regional view with a few level 5 tiles', () => {
@@ -83,10 +83,30 @@ describe('OBIS tiles', () => {
       expect(await loadIndex('', fetcher as unknown as typeof fetch)).toBeNull()
     })
 
+    it('a server or network failure is not "not built": it throws, so it can be retried', async () => {
+      const down = async () => new Response('', { status: 503 })
+      await expect(loadIndex('', down as unknown as typeof fetch)).rejects.toThrow()
+      const offline = async () => {
+        throw new TypeError('network')
+      }
+      await expect(loadIndex('', offline as unknown as typeof fetch)).rejects.toThrow()
+    })
+
     it('reads the index when it is there', async () => {
       const fetcher = vi.fn<(url: string) => Promise<Response>>(async () => new Response(JSON.stringify(index)))
       expect(await loadIndex('/fin', fetcher as unknown as typeof fetch)).toEqual(index)
       expect(fetcher.mock.calls[0]![0]).toBe('/fin/obis-tiles/index.json')
     })
+  })
+
+  it('trims the oldest tiles past the limit, but never one the view still needs', () => {
+    const rec = { id: 'r', decimalLongitude: 0, decimalLatitude: 0 }
+    const c = new Map([
+      ['2/0/1', [rec, rec, rec]],
+      ['5/1/1', [rec, rec]],
+      ['5/2/2', [rec, rec]],
+    ])
+    evict(c, 5, new Set(['2/0/1']))
+    expect([...c.keys()]).toEqual(['2/0/1', '5/2/2'])
   })
 })

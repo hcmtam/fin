@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { View } from '@/lib/densityGrid'
 import { toSightings, type ObisRecord, type ObisResult } from '@/lib/obis'
 import type { TileIndex } from '@/lib/obisTileFiles'
-import { ancestors, fetchStaticTile, fetchTile, loadIndex, pool, recordsInView, tileKey, tilesFor, type Tile } from '@/lib/obisTiles'
+import { ancestors, evict, fetchStaticTile, fetchTile, loadIndex, pool, recordsInView, tileKey, tilesFor, type Tile } from '@/lib/obisTiles'
 
 /** taken: when the pre-built tiles were made, null when read live from OBIS, undefined until known. */
 export type ObisState = { status: 'idle' | 'loading' | 'ready' | 'error'; result: ObisResult | null; taken?: string | null }
@@ -44,7 +44,11 @@ export function useObis(active: boolean, view: View | null): ObisState {
     const ctl = new AbortController()
     const timer = setTimeout(() => {
       setState((s) => ({ ...s, status: 'loading' }))
-      index.current ??= loadIndex(BASE)
+      // a failed load (not a 404) leaves this view on live OBIS and is tried again on the next one
+      index.current ??= loadIndex(BASE).catch(() => {
+        index.current = null
+        return null
+      })
       index.current
         .then((ix) => {
           setState((st) => ({ ...st, taken: ix ? ix.taken : null }))
@@ -57,13 +61,8 @@ export function useObis(active: boolean, view: View | null): ObisState {
           }),
         )
         .then(() => {
-          // bounded: drop the oldest tiles first (a Map keeps insertion order)
-          let total = [...c.values()].reduce((n, l) => n + l.length, 0)
-          for (const [k, l] of c) {
-            if (total <= KEEP_RECORDS) break
-            c.delete(k)
-            total -= l.length
-          }
+          // bounded: drop the oldest tiles first, never one this view is drawn from
+          evict(c, KEEP_RECORDS, new Set(tiles.map((t) => held(t)).filter((t) => t !== undefined).map(tileKey)))
           show()
         })
         .catch(() => {

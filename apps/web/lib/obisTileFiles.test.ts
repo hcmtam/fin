@@ -31,4 +31,10 @@ describe('OBIS tile files', () => {
     expect(() => checkComplete(34000, 38822)).toThrow()
     expect(() => checkComplete(38000, 38822)).not.toThrow()
   })
+
+  it('refuses an empty or unreported OBIS answer', () => {
+    expect(() => checkComplete(0, 0)).toThrow()
+    expect(() => checkComplete(500, 500)).toThrow()
+    expect(() => checkComplete(38000, Number.NaN)).toThrow()
+  })
 })
