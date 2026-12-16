@@ -2,7 +2,7 @@
 
 Fin shows orca sightings from two sources. GBIF records are loaded at build time. OBIS records are fetched live from the [OBIS API](https://api.obis.org) as the map moves. This case study covers how the live OBIS fetching was changed from one request per view to fixed, cached map tiles, and what that changed in practice.
 
-**Result in one line:** over the same 15 map moves, the tiled version sent **4 requests instead of 13** and downloaded **241 kB instead of 1.1 MB**. The trade-off is a slower first load.
+**Result in one line:** over the same 15 map moves, the tiled version sent **4 requests instead of 13** and downloaded **241 kB instead of 1.1 MB**. The trade-off was a slower first load, which pre-built static tiles then removed.
 
 ## The problem
 
@@ -38,13 +38,15 @@ Measured on 14 December 2026 with [`scripts/obis-bench.mjs`](../../apps/web/scri
 
 ### Totals
 
-| | Before: by view (`main`) | After: tiles |
-|---|---|---|
-| OBIS requests | 13 | **4** |
-| Data downloaded | 1,099 kB | **241 kB** |
-| Total time waiting for OBIS | 25.9 s | **5.5 s** |
-| First load | **2.6 s** | 5.5 s |
-| Each move after that | 1.3–3.0 s | **instant** (no request) |
+| | Before: by view | Live tiles | Static tiles |
+|---|---|---|---|
+| Requests | 13 to OBIS | 4 to OBIS | **5 tile files, 0 to OBIS** |
+| Data downloaded | 1,099 kB | 241 kB | **68 kB** |
+| Total time waiting | 25.9 s | 5.5 s | **2.1 s** |
+| First load | 2.6 s | 5.5 s | **2.1 s** |
+| Each move after that | 1.3–3.0 s | instant (no request) | instant (no request) |
+
+**Static tiles** (measured 15 December 2026) are the same tiles, built once per deploy and refreshed weekly by GitHub Actions, and shipped with the site as files. The 5 requests are the index and 4 tile files, compressed. They were served from a local build, so on GitHub Pages expect a little more time for the network; OBIS is not asked at all, and every visitor shares the same files.
 
 ### Move by move
 
@@ -76,8 +78,8 @@ Measured on 14 December 2026 with [`scripts/obis-bench.mjs`](../../apps/web/scri
 - **The route stayed close to home.** All 15 moves stayed within the first 2 tiles, so every later move hit the cache. A route that crosses to new ground would fetch new tiles and show smaller savings.
 - **Zooming far out fetches again.** Past about 24 tiles in view (somewhere between map zoom 5 and 4 on a laptop), the app switches to bigger level-4 tiles and fetches again, even over ground it already holds at level 5.
 - **One run.** OBIS response times vary. These are single-run numbers, not averages.
-- **Each browser keeps its own cache.** Tiles live in the page's memory and are lost on reload. Visitors don't share results yet.
+- **Each browser keeps its own cache.** Live tiles live in the page's memory and are lost on reload. Static tiles fix the sharing: every visitor reads the same files, at the cost of data up to a week old.
 
 ## Summary
 
-Cached tiles cut OBIS traffic from 13 requests and 1.1 MB to 4 requests and 241 kB over the same 15 moves, made every later move instant and removed the 5,000-record cap. The cost is a slower first load (5.5 s vs 2.6 s).
+Cached tiles cut OBIS traffic from 13 requests and 1.1 MB to 4 requests and 241 kB over the same 15 moves, made every later move instant and removed the 5,000-record cap. The cost was a slower first load (5.5 s vs 2.6 s), which building the tiles once per deploy as static files then removed: 2.1 s and 68 kB, with no calls to OBIS.

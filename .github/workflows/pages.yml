@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # weekly: rebuild with fresh OBIS tiles (Monday 06:00 UTC)
+  schedule:
+    - cron: '0 6 * * 1'
 
 permissions:
   contents: read
@@ -34,6 +37,9 @@ jobs:
         with: { bun-version: 1.4.4 }
       - run: bun install --frozen-lockfile
       - run: bun run etl --source mock,gbif
+      # every OBIS orca record as static tile files the site ships; fails (keeping the live site) if OBIS does
+      - run: bun run obis:tiles
+        working-directory: apps/web
       # a production build: mock rows are in the database but never reach the page
       - run: bun run build
       - uses: actions/upload-pages-artifact@v3

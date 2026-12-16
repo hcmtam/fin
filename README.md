@@ -152,7 +152,9 @@ Lighthouse 12 on the production build, served locally, one run each. "Mobile" is
 | Desktop | 95 | 100 | 74 | 100 | 1.5 s | 0 ms | 0 |
 | Mobile | 77 | 100 | 75 | 100 | 6.3 s | 40 ms | 0 |
 
-First-load JavaScript is 172 kB. The month graph and its d3 modules load only when See graph is first turned on. The whole static site is 3.1 MB.
+First-load JavaScript is 172 kB. The month graph and its d3 modules load only when See graph is first turned on. The static site is 3.1 MB, plus about 8 MB of OBIS tile files, of which a visitor loads only the few in view.
+
+OBIS sightings ship as pre-built map tiles, rebuilt weekly: over the same 15 map moves the browser makes 5 small requests (68 kB) where it used to make 13 calls to OBIS (1.1 MB). [Case study](docs/case-studies/obis-tiles.md).
 
 On a phone the largest paint is the story card's photo, loaded from Wikimedia's servers. Third-party map tiles cost the Best Practices points.
 
