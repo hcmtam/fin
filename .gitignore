@@ -3,3 +3,5 @@ node_modules/
 .superpowers/
 etl/data/*.zip
 .DS_Store
+docs/preview/
+docs/superpowers/
