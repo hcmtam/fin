@@ -184,8 +184,9 @@ html,body{overflow:hidden;height:100%}
 .card.info .close:focus-visible{outline:2px solid #fffc;outline-offset:2px}
 
 @media (max-width:720px){
-  .story{right:10px;left:10px;width:auto;bottom:116px}
-  .deck{height:min(300px,calc(100vh - 116px - 330px));min-height:200px}
+  /* above the Seasons / Year by year / See graph pill (bottom 124px, about 34px tall), not under it */
+  .story{right:10px;left:10px;width:auto;bottom:166px}
+  .deck{height:min(300px,calc(100vh - 166px - 330px));min-height:200px}
 }
 
 /* ---------- left column: the subscription picker, then its pods ---------- */
