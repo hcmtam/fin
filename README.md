@@ -80,7 +80,7 @@ Map tiles: © Stadia Maps © OpenMapTiles © OpenStreetMap contributors.
 | Animation | [GSAP](https://gsap.com/) 3 | Play and seek tweens that move the year. |
 | Charts | Hand-written SVG, with [d3-scale and d3-shape](https://d3js.org/) for the month graph | No chart library. The month graph loads only when See graph is first turned on. |
 | Data | PostgreSQL 16 + PostGIS 3.4, a Bun ETL | Loads GBIF, routes weekly paths through water (A\*) and fails the build if a path crosses land. |
-| Content | `content/story.json`, checked by `lib/story.ts` | Each month card is a versioned record (`id`, `version`, `status`, `updatedAt`), shaped for a headless CMS. See [the content model](docs/superpowers/specs/2026-12-06-story-cards-design.md). |
+| Content | `content/story.json`, checked by `lib/story.ts` | Each month card is a versioned record (`id`, `version`, `status`, `updatedAt`), shaped for a headless CMS. |
 | Tests | Vitest, Testing Library, Playwright | See [Tests](#tests). |
 
 ## How it's built
