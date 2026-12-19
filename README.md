@@ -96,7 +96,8 @@ flowchart LR
   C --> E[Next.js build]
   D --> E
   E --> F[Static page]
-  G[OBIS API] -. live, in the browser .-> F
+  G[OBIS API] -- weekly build --> H[OBIS map tiles<br>static files]
+  H --> F
 ```
 
 ## Why it's interesting
@@ -130,10 +131,9 @@ Paths join the weekly centre of those reports. They are not tracked movements.
 GBIF records keep their own licences: CC BY-NC 4.0 (3,000), CC0 (1,084) and CC BY 4.0 (722), from 22 datasets.
 
 Cite the data as:
-GBIF.org (2026) GBIF Occurrence Download, *Orcinus orca*. https://doi.org/10.15468/dl.XXXXXX
-<!-- TODO: replace XXXXXX with the DOI from the GBIF download page -->
+GBIF.org (4 December 2026) GBIF Occurrence Download https://doi.org/10.15468/dl.6yuqbr
 
-OBIS records are fetched live and keep the licence of their dataset.
+OBIS records are fetched from the OBIS API once a week, when the site is rebuilt, and keep the licence of their dataset.
 
 ## Accessibility
 
@@ -186,6 +186,6 @@ It sets `NEXT_BASE_PATH=/fin` so the site works under `hcmtam.github.io/fin/`.
 - **Code:** MIT. See [LICENSE](LICENSE).
 - **Data:** GBIF and OBIS records keep the licence of their source datasets
   (CC0, CC BY 4.0, CC BY-NC 4.0), not the code's licence. Cite the GBIF download when reusing them:
-  GBIF.org (2026) GBIF Occurrence Download https://doi.org/10.15468/dl.XXXXXX
+  GBIF.org (4 December 2026) GBIF Occurrence Download https://doi.org/10.15468/dl.6yuqbr
 - **Land outlines:** Natural Earth, public domain.
 - **Map tiles:** © Stadia Maps, © OpenMapTiles, © OpenStreetMap contributors.
