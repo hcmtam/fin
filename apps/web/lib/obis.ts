@@ -40,6 +40,25 @@ const dayOf = (date: string | null | undefined) => {
   return day ? { d: day } : {}
 }
 
+export type Years = [number, number]
+
+/** The range covering both; either alone when the other is null. */
+export function widenYears(a: Years | null, b: Years | null): Years | null {
+  if (!a) return b
+  if (!b) return a
+  return [Math.min(a[0], b[0]), Math.max(a[1], b[1])]
+}
+
+/** First and last year of the records the map can place in a month (as toSightings reads them). */
+export function yearsOf(records: ObisRecord[]): Years | null {
+  let years: Years | null = null
+  for (const r of records) {
+    const at = eventYearMonth(r.eventDate)
+    if (at) years = widenYears(years, [at.y, at.y])
+  }
+  return years
+}
+
 /** OBIS records -> the map's sightings; records with no usable date or position are left out. */
 export function toSightings(records: ObisRecord[]): Omit<ObisResult, 'total'> {
   let years: [number, number] | null = null

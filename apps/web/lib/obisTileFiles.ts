@@ -11,8 +11,11 @@ import { TILE_LEVEL, tileKey, type Tile } from './obisTiles'
 
 /** One record in a tile file: position and date (YYYY-MM-DD, or shorter when OBIS has less). */
 export type TileRow = [lon: number, lat: number, date: string]
-/** public/obis-tiles/index.json: when the files were built and which tiles have records. */
-export type TileIndex = { taken: string; total: number; tiles: string[] }
+/**
+ * public/obis-tiles/index.json: when the files were built, which tiles have records, and the first
+ * and last year of the whole set (missing from files built before it was added).
+ */
+export type TileIndex = { taken: string; total: number; tiles: string[]; years?: [number, number] | null }
 
 const MAX_LAT = 85.05 // the edge of the Web Mercator grid
 

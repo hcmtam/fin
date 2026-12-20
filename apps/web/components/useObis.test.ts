@@ -16,7 +16,7 @@ const record = (url: string) => {
 // The pre-built files: one sighting, filed under its tile at every level, as the build script does.
 const STATIC = bucket([{ id: 'x', decimalLongitude: -123.5, decimalLatitude: 48, eventDate: '2020-07-01' }])
 // The pre-built index the stub serves, or null for "the files were not built" (a 404).
-let served: { taken: string; total: number; tiles: string[] } | null = null
+let served: { taken: string; total: number; tiles: string[]; years?: [number, number] } | null = null
 const fetcher = vi.fn(async (url: string) => {
   if (url.endsWith('/obis-tiles/index.json')) return served ? { ok: true, json: async () => served } : { ok: false, status: 404, json: async () => null }
   if (url.includes('/obis-tiles/')) {
@@ -173,6 +173,26 @@ describe('useObis, pre-built tile files', () => {
     await settle()
     expect(calls('/obis-tiles/index.json')).toBe(1) // the retry, through the stub
     expect(result.current.taken).toBe('2026-12-15T06:00:00Z')
+  })
+
+  it("gives the whole data set's years, not the view's, so moving the map never changes them", async () => {
+    served = { ...served!, years: [1758, 2026] }
+    const { result, rerender } = renderHook(({ v }) => useObis(true, v), { initialProps: { v: SALISH } })
+    await settle()
+    expect(result.current.result?.years).toEqual([1758, 2026]) // the view itself only has 2020
+    rerender({ v: EAST }) // no records here
+    await settle()
+    expect(result.current.result?.total).toBe(0)
+    expect(result.current.result?.years).toEqual([1758, 2026])
+  })
+
+  it('without years in the index, keeps the widest range seen, even in a view with no records', async () => {
+    const { result, rerender } = renderHook(({ v }) => useObis(true, v), { initialProps: { v: SALISH } })
+    await settle()
+    expect(result.current.result?.years).toEqual([2020, 2020])
+    rerender({ v: EAST })
+    await settle()
+    expect(result.current.result?.years).toEqual([2020, 2020])
   })
 
   it('a view with no tiles in the index is empty and asks for nothing', async () => {

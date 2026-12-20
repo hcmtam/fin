@@ -12,7 +12,7 @@ import { podColorsServerSnapshot, podColorsSnapshot, resetPodColors, savePodColo
 import { resetStyleColors, saveStyleColors, styleColorsServerSnapshot, styleColorsSnapshot, subscribeStyleColors } from '@/lib/styleColors'
 import { tracksOf } from '@/lib/sources'
 import { loopDelta, seasonOf, wrapT, type Track } from '@/lib/year'
-import { SEASON_MID, stepIndex, stepsOf } from '@/lib/yearSteps'
+import { SEASON_MID, stepIndex, stepsOf, type Step } from '@/lib/yearSteps'
 import { countByYear, latestYears, yearSpan } from '@/lib/yearFilter'
 import { yearStore } from '@/lib/yearStore'
 import type { View } from '@/lib/densityGrid'
@@ -95,6 +95,16 @@ export function FinStory({ geo, story }: FinStoryProps) {
   const steps = useMemo(() => stepsOf(picked ?? []), [pickedKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const yearMode = rulerMode === 'years' && steps.length > 0
   const stepAt = Math.min(step, Math.max(0, steps.length - 1))
+  // new steps (the picked years changed) keep the ruler on the same year and season when it is still there
+  const lastStep = useRef<Step | null>(null)
+  useEffect(() => {
+    const s = lastStep.current
+    const i = s ? stepIndex(steps, s.year, s.season) : -1
+    if (i >= 0) setStep(i)
+  }, [pickedKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    lastStep.current = steps[stepAt] ?? null
+  })
   const activeYear = yearMode ? steps[stepAt]!.year : null
   const sightings = useMemo(
     () =>

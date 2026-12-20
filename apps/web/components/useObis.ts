@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import type { View } from '@/lib/densityGrid'
-import { toSightings, type ObisRecord, type ObisResult } from '@/lib/obis'
+import { toSightings, widenYears, type ObisRecord, type ObisResult, type Years } from '@/lib/obis'
 import type { TileIndex } from '@/lib/obisTileFiles'
 import { ancestors, evict, fetchStaticTile, fetchTile, loadIndex, pool, recordsInView, tileKey, tilesFor, type Tile } from '@/lib/obisTiles'
 
@@ -25,6 +25,9 @@ export function useObis(active: boolean, view: View | null): ObisState {
   const [state, setState] = useState<ObisState>({ status: 'idle', result: null })
   const cache = useRef(new Map<string, ObisRecord[]>())
   const index = useRef<Promise<TileIndex | null> | null>(null)
+  // the years reported: the whole set's (from the index) widened by every view's, never narrowed, so
+  // the ruler and year filter don't change as the map moves (a view's own records may span fewer years)
+  const span = useRef<Years | null>(null)
   const key = view ? view.map((v) => v.toFixed(4)).join(',') : ''
 
   useEffect(() => {
@@ -36,7 +39,9 @@ export function useObis(active: boolean, view: View | null): ObisState {
     const tiles = tilesFor(view)
     const show = () => {
       const recs = recordsInView([...new Set(tiles.map((t) => c.get(tileKey(held(t)!)) ?? []))], view)
-      setState((st) => ({ status: 'ready', result: { ...toSightings(recs), total: recs.length }, taken: st.taken }))
+      const got = toSightings(recs)
+      span.current = widenYears(span.current, got.years)
+      setState((st) => ({ status: 'ready', result: { ...got, years: span.current, total: recs.length }, taken: st.taken }))
     }
     const missing = tiles.filter((t) => !held(t))
     if (!missing.length) return show()
@@ -51,6 +56,7 @@ export function useObis(active: boolean, view: View | null): ObisState {
       })
       index.current
         .then((ix) => {
+          span.current = widenYears(span.current, ix?.years ?? null)
           setState((st) => ({ ...st, taken: ix ? ix.taken : null }))
           return ix
         })

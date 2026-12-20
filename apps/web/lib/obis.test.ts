@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seasonOf } from './year'
-import { eventYearMonth, obisNote, toSightings, viewWkt } from './obis'
+import { eventYearMonth, obisNote, toSightings, viewWkt, widenYears, yearsOf } from './obis'
 
 const view: [number, number, number, number] = [-123.29, 48.44, -122.991, 49.03]
 
@@ -41,5 +41,21 @@ describe('OBIS connector', () => {
     expect(obisNote('2026-12-15T06:00:00Z')).toBe('OBIS data as of 15 Dec 2026')
     expect(obisNote(null)).toBe('OBIS data fetched live')
     expect(obisNote(undefined)).toBeNull()
+  })
+})
+
+describe('OBIS year range', () => {
+  it('widens a range to take in another, and keeps either when the other is null', () => {
+    expect(widenYears([2019, 2024], [2022, 2026])).toEqual([2019, 2026])
+    expect(widenYears([2019, 2024], [2020, 2021])).toEqual([2019, 2024])
+    expect(widenYears(null, [2020, 2021])).toEqual([2020, 2021])
+    expect(widenYears([2020, 2021], null)).toEqual([2020, 2021])
+    expect(widenYears(null, null)).toBeNull()
+  })
+
+  it('reads the first and last year of some records, skipping undated ones', () => {
+    const r = (eventDate: string | null) => ({ id: 'x', decimalLongitude: 0, decimalLatitude: 0, eventDate })
+    expect(yearsOf([r('2021-03-01'), r(null), r('1758'), r('2026-12')])).toEqual([2021, 2026])
+    expect(yearsOf([r(null)])).toBeNull()
   })
 })

@@ -8,7 +8,7 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { OBIS_TAXON, OBIS_URL, type ObisRecord } from '../lib/obis'
+import { OBIS_TAXON, OBIS_URL, yearsOf, type ObisRecord } from '../lib/obis'
 import { bucket, checkComplete, type TileIndex } from '../lib/obisTileFiles'
 
 const PAGE = 10000
@@ -42,6 +42,6 @@ for (const [key, rows] of tiles) {
   writeFileSync(file, json)
   bytes += json.length
 }
-const index: TileIndex = { taken: new Date().toISOString(), total, tiles: [...tiles.keys()].sort() }
+const index: TileIndex = { taken: new Date().toISOString(), total, tiles: [...tiles.keys()].sort(), years: yearsOf(records) }
 writeFileSync(join(OUT, 'index.json'), JSON.stringify(index))
 console.log(`wrote ${tiles.size} tiles from ${records.length} records, ${Math.round(bytes / 1024)} kB`)
