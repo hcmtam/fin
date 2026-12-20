@@ -12,7 +12,7 @@ const ADAPTERS: Record<string, () => SourceAdapter> = {
   mock: () => mockAdapter(),
   gbif: () => gbifAdapter(),
 };
-const RANGE = { from: new Date("2019-01-01T00:00:00Z"), to: new Date("2025-01-01T00:00:00Z") };
+const RANGE = { from: new Date("2019-01-01T00:00:00Z"), to: new Date("2027-01-01T00:00:00Z") };
 
 async function main() {
   // --source mock,gbif loads several; GBIF has no pods, so paths still come from mock.
