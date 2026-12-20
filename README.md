@@ -66,8 +66,8 @@
 
 | Source | What it holds |
 |---|---|
-| **GBIF** | Orca occurrence records from many datasets |
-| **OBIS** | Ocean biodiversity records |
+| **GBIF** | 1,867 orca records from many datasets, Canadian Salish Sea, 2019 to November 2026 |
+| **OBIS** | Ocean biodiversity records: every orca record worldwide, from 1758 to 2026. The latest five years show first. |
 
 Map tiles: © Stadia Maps © OpenMapTiles © OpenStreetMap contributors.
 
@@ -87,6 +87,7 @@ Map tiles: © Stadia Maps © OpenMapTiles © OpenStreetMap contributors.
 
 A Next.js static export, a PostGIS database and a Bun ETL.
 The database is only used at build time; the deployed site is plain files.
+Every push to `main` loads a fresh PostGIS from the files in the repo, builds the site and publishes it to GitHub Pages ([workflow](.github/workflows/pages.yml)).
 
 ```mermaid
 flowchart LR
@@ -104,8 +105,20 @@ flowchart LR
 
 **Sightings become paths.**
 For each week with at least three sightings, Fin takes the centroid and keeps the real sighting nearest to it.
-The ETL links these weekly points through water: A\* on a land mask of about 0.7 km cells, then straightened into a few runs.
-It fails if any line still crosses land.
+The ETL links these weekly points through water with A\* on two land masks.
+The first has cells of about 0.7 km, with land grown by one cell so the path keeps off the shore.
+The second has cells half that size, and every cell a coastline passes through counts as land, so a path can't cut across a narrow island.
+A route on the finer mask replaces the first only if it is at least 1.5 times shorter.
+Short out-and-back spikes are folded away, and turns of 20° or more are rounded into curves, unless the curve would touch land.
+The build fails if any line still crosses land.
+
+On 2019–2024 data these changes took land crossings from 3 to 0, cut the path from 2,604 km to 1,818 km, and left no turn sharper than 52° (there had been 43 turns over 90°).
+[Case study](docs/case-studies/coastline.md).
+
+**The map follows the sightings.**
+Each month, the map centres at zoom 10 on where that month's sightings are densest: the 3 × 3 block of 0.1° cells (about 11 × 7 km each) with the most sightings.
+A lone sighting far from the rest can't pull the map away.
+When the next month's busiest area is still near the middle of the screen, the map stays where it is.
 
 ## Run locally
 
@@ -159,7 +172,9 @@ OBIS sightings ship as pre-built map tiles, rebuilt weekly: over the same 15 map
 On a phone the largest paint is the story card's photo, loaded from Wikimedia's servers. Third-party map tiles cost the Best Practices points.
 
 <p>
-  <img src="docs/readme/mobile-map.png" alt="The map page on a phone: GBIF sightings near Nanaimo, the intro card and the month ruler" width="260">
+  <a href="docs/readme/mobile-demo.mp4">
+    <img src="docs/readme/mobile-demo.webp" alt="Demo on a phone: tapping the month ruler from January to May as the map moves to each month's sightings and the story card changes, then the May card's See it tab" width="260">
+  </a>
 </p>
 
 ## Tests
@@ -174,12 +189,6 @@ CI runs on every push and pull request. It starts two PostGIS containers, runs a
 bun run test
 bun run e2e
 ```
-
-## Deploy
-
-Every push to `main` builds the site and publishes it to GitHub Pages ([workflow](.github/workflows/pages.yml)).
-The build loads a fresh PostGIS from the files in the repo, so `datasource/` and `etl/data/land-salish.geojson` must be committed.
-It sets `NEXT_BASE_PATH=/fin` so the site works under `hcmtam.github.io/fin/`.
 
 ## Licence
 
