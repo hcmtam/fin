@@ -49,6 +49,25 @@ test("the GBIF track goes round Vancouver Island's tip instead of across it", as
   expect(rows.at(-1)).toMatchObject({ week: 12, n: 3, inferred: true });
 });
 
+test("the track rounds a sharp turn at a weekly node instead of zigzagging", async () => {
+  // Strait of Juan de Fuca: east along the strait (week 10 -> 11), then a right-angle turn south (-> 12)
+  await p.query("delete from geo.sightings");
+  for (let i = 0; i < 3; i++) await seed(`c${i}`, "2021-03-10T12:00:00Z", -123.9, 48.3 + i * 0.0005);
+  for (let i = 0; i < 3; i++) await seed(`d${i}`, "2021-03-17T12:00:00Z", -123.6, 48.3 + i * 0.0005);
+  for (let i = 0; i < 3; i++) await seed(`e${i}`, "2021-03-24T12:00:00Z", -123.6, 48.2 + i * 0.0005);
+  await refreshTrack(p);
+  expect(await trackLandCrossings(p)).toBe(0);
+  const { rows } = await p.query("select week, n, ST_X(geom) lon, ST_Y(geom) lat from geo.track_nodes where track = 'G' order by seq");
+  let worst = 0;
+  for (let i = 1; i + 1 < rows.length; i++) {
+    const [a, b, c] = [rows[i - 1], rows[i], rows[i + 1]];
+    const d = Math.abs(Math.atan2(c.lat - b.lat, c.lon - b.lon) - Math.atan2(b.lat - a.lat, b.lon - a.lon)) * (180 / Math.PI);
+    worst = Math.max(worst, d > 180 ? 360 - d : d);
+  }
+  expect(worst).toBeLessThan(45);
+  expect(rows.filter((r) => r.n > 0).map((r) => r.week)).toEqual([10, 11, 12]);
+});
+
 test("no GBIF rows leaves no track", async () => {
   await p.query("delete from geo.sightings");
   expect(await refreshTrack(p)).toBe(0);

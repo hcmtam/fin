@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { MONTH_ZOOM, boundsOf, cameraFor, centerOf, monthBounds, podBounds, seasonBounds } from './camera'
-import type { PathNode } from './year'
+import { MONTH_ZOOM, boundsOf, cameraFor, centerOf, closeToCenter, densestCenter, KEEP_SHARE, headCenter, monthBounds, podBounds, seasonBounds } from './camera'
+import { headAt, weekToT, type PathNode } from './year'
 
 describe('cameraFor', () => {
   it('desktop: full-duration flight, padded evenly so the data is centred', () => {
@@ -75,8 +75,8 @@ describe('monthBounds', () => {
 })
 
 describe('month camera', () => {
-  it('centres on the middle of the box at zoom 8', () => {
-    expect(MONTH_ZOOM).toBe(8)
+  it('centres on the middle of the box at zoom 10', () => {
+    expect(MONTH_ZOOM).toBe(10)
     expect(centerOf([[-124, 48], [-122, 49]])).toEqual([-123, 48.5])
   })
 })
@@ -101,5 +101,75 @@ describe('podBounds', () => {
 
   it('is null for a pod with no data at all', () => {
     expect(podBounds(5, 'L', nodes, sightings)).toBeNull()
+  })
+})
+
+describe('headCenter', () => {
+  const node = (pod: string, week: number, lon: number, lat: number): PathNode => ({ pod, week, n: 3, lon, lat })
+  const nodes = {
+    G: [node('G', 1, -124, 48), node('G', 3, -122, 50)],
+    K: [node('K', 1, -123, 49), node('K', 3, -123, 49)],
+  }
+
+  it("is the orca icon's position on the path at t", () => {
+    const t = weekToT(2) // halfway from week 1 to week 3
+    expect(headCenter(nodes, ['G'], t)).toEqual(headAt(nodes.G, t))
+    expect(headCenter(nodes, ['G'], t)).toEqual([-123, 49])
+  })
+
+  it('is the middle of the icons when several paths are shown, skipping hidden ones', () => {
+    const t = weekToT(1)
+    expect(headCenter(nodes, ['G', 'K'], t)).toEqual([-123.5, 48.5])
+    expect(headCenter(nodes, ['K'], t)).toEqual([-123, 49])
+  })
+
+  it('is null when no shown track has a path', () => {
+    expect(headCenter(nodes, [], 0)).toBeNull()
+    expect(headCenter({ G: [] }, ['G'], 0)).toBeNull()
+  })
+})
+
+describe('densestCenter', () => {
+  const at = (m: number, lon: number, lat: number, pod: string | null = null) => ({ m, pod, at: [lon, lat] as [number, number] })
+
+  it("is the middle of the month's busiest cluster, not pulled by a far outlier", () => {
+    const s = [at(1, -123.0, 48.5), at(1, -123.02, 48.52), at(1, -123.04, 48.5), at(1, -125.5, 50)]
+    const c = densestCenter(1, [], s)!
+    expect(c[0]).toBeCloseTo(-123.02)
+    expect(c[1]).toBeCloseTo(48.5067, 3)
+  })
+
+  it('picks the bigger of two clusters and ignores other months', () => {
+    const s = [at(2, -124, 49), at(2, -124.01, 49), at(2, -122.5, 47.5), at(2, -122.51, 47.5), at(2, -122.52, 47.51), at(3, -124, 49), at(3, -124, 49)]
+    const c = densestCenter(2, [], s)!
+    expect(c[0]).toBeCloseTo(-122.51)
+    expect(c[1]).toBeCloseTo(47.5033, 3)
+  })
+
+  it('keeps a cluster split across a cell edge together', () => {
+    const s = [at(0, -123.001, 48.5), at(0, -122.999, 48.5), at(0, -123.001, 48.6), at(0, -124.05, 49.05), at(0, -124.06, 49.05)]
+    const c = densestCenter(0, [], s)!
+    expect(c[0]).toBeCloseTo(-123.0003, 3)
+  })
+
+  it('skips sightings of hidden groups and is null when the month has none', () => {
+    const s = [at(4, -124, 49, 'K'), at(4, -124, 49, 'K'), at(4, -123, 48, 'J')]
+    expect(densestCenter(4, ['J'], s)).toEqual([-123, 48])
+    expect(densestCenter(5, ['J'], s)).toBeNull()
+  })
+})
+
+describe('closeToCenter', () => {
+  const view = { w: 1000, h: 800 }
+
+  it('keeps the view when the new centre is within KEEP_SHARE of the smaller side', () => {
+    expect(KEEP_SHARE).toBe(0.2)
+    expect(closeToCenter([500, 400], [560, 440], view)).toBe(true) // 72 px
+    expect(closeToCenter([500, 400], [500, 559], view)).toBe(true) // 159 px < 160
+  })
+
+  it('moves when the new centre is further away', () => {
+    expect(closeToCenter([500, 400], [500, 561], view)).toBe(false)
+    expect(closeToCenter([500, 400], [900, 400], view)).toBe(false)
   })
 })

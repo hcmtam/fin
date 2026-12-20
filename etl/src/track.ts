@@ -1,26 +1,32 @@
 import type pg from "pg";
 import { readLandGeometries } from "./land";
-import { buildGrid, dilate, polygonsOf, routeTrack, type Grid, type WeekNode } from "./route";
+import { buildGrid, dilate, markEdges, polygonsOf, routeTrack, smoothTrack, type Grid, type WeekNode } from "./route";
 
 // The Salish Sea at ~0.7 km cells; the land file stops at 50.5 N.
 const BOX = { minLon: -125.5, maxLon: -122, minLat: 47, maxLat: 50.5 };
 const D_LON = 0.01;
 const D_LAT = 0.0067;
 
-/** A grid with land grown by a cell (keeps routes off the shore), then a finer plain one for narrow channels. */
+/**
+ * A grid with land grown by a cell (keeps routes off the shore), then a finer one for narrow channels,
+ * where any cell a land edge crosses is land too (so routes can't clip thin points between cell centres).
+ */
 export function salishGrids(): Grid[] {
   const geoms = readLandGeometries().map((g) => JSON.parse(g) as { type: string; coordinates: unknown });
   const polys = polygonsOf(geoms);
-  // the fallback is twice as fine, so narrow channels stay open without cutting corners
-  return [dilate(buildGrid(polys, BOX, D_LON, D_LAT)), buildGrid(polys, BOX, D_LON / 2, D_LAT / 2)];
+  // the finer grid is twice as fine, so narrow channels stay open without cutting corners
+  return [dilate(buildGrid(polys, BOX, D_LON, D_LAT)), markEdges(buildGrid(polys, BOX, D_LON / 2, D_LAT / 2), polys)];
 }
 
-/** Rebuilds the GBIF track ('G') from geo.gbif_nodes, routed through water. Returns its point count. */
+/**
+ * Rebuilds the GBIF track ('G') from geo.gbif_nodes, routed through water with its corners rounded
+ * (checked against the finest grid). Returns its point count.
+ */
 export async function refreshTrack(p: pg.Pool, grids: Grid[] = salishGrids()): Promise<number> {
   const { rows } = await p.query(
     "select week, n, ST_X(geom) lon, ST_Y(geom) lat from geo.gbif_nodes order by week",
   );
-  const pts = routeTrack(grids, rows as WeekNode[]);
+  const pts = smoothTrack(grids.at(-1)!, routeTrack(grids, rows as WeekNode[]));
   const client = await p.connect();
   try {
     await client.query("begin");

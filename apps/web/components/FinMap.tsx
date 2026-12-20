@@ -2,11 +2,12 @@
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { ExpressionSpecification, GeoJSONSource, Map as MLMap, Marker } from 'maplibre-gl'
 import { useEffect, useRef } from 'react'
-import { MONTH_ZOOM, cameraOn, centerOf, monthBounds, podBounds, prefersReducedMotion, seasonBounds, type Bounds } from '@/lib/camera'
+import { MONTH_ZOOM, cameraOn, centerOf, closeToCenter, densestCenter, headCenter, monthBounds, podBounds, prefersReducedMotion, seasonBounds, type Bounds, type LngLat } from '@/lib/camera'
 import { GRID_LEVEL, MAX_EMPTY_CELLS, cellCount, cellRange, densityGrid, type View } from '@/lib/densityGrid'
 import type { SourceData } from '@/lib/geo'
 import { dotsFilter, drawnCollection, fullCollection } from '@/lib/mapData'
 import { themeSource, type MapTheme } from '@/lib/mapTheme'
+import { ZoomLevelControl } from '@/lib/zoomLevel'
 import type { Style } from '@/lib/presentation'
 import { gesturePinchZoom, isPinch, wheelPinchZoom } from '@/lib/pinch'
 import { DEFAULT_STYLE_COLORS, heatStops, type StyleColors } from '@/lib/styleColors'
@@ -124,6 +125,22 @@ export function FinMap({ tracks, nodes, sightings, hidden = NONE, theme, styles 
   const frameRef = useRef(frameAt)
   useEffect(() => {
     frameRef.current = frameAt
+  })
+
+  /**
+   * A month's centre: where most of its visible sightings are (the densest cluster); else, for a month
+   * with none, the orca icon at mid-month, or the middle of the month's data (or the season's box).
+   */
+  const monthCenter = (t: number): LngLat => {
+    const { tracks, nodes, sightings, hidden } = data.current
+    const m = monthAt(t)
+    const ids = tracks.map((x) => x.id).filter((id) => !hidden.includes(id))
+    const pts = sightings.features.map((f) => ({ m: f.properties.m, pod: f.properties.pod, at: f.geometry.coordinates as [number, number] }))
+    return densestCenter(m, ids, pts) ?? headCenter(nodes, ids, m + 0.5) ?? centerOf(frameAt(t))
+  }
+  const centerRef = useRef(monthCenter)
+  useEffect(() => {
+    centerRef.current = monthCenter
   })
 
   /**
@@ -257,8 +274,7 @@ export function FinMap({ tracks, nodes, sightings, hidden = NONE, theme, styles 
       clearTimeout(resizeTimer)
       resizeTimer = setTimeout(() => {
         if (!map) return
-        const c = cameraOn(frameRef.current(store.get()), { w: window.innerWidth }, true) // jump, as in the preview
-        map.fitBounds(c.bounds, { padding: c.padding, duration: c.duration })
+        map.jumpTo({ center: centerRef.current(store.get()), zoom: MONTH_ZOOM }) // jump, as in the preview
       }, 150)
     }
 
@@ -298,7 +314,6 @@ export function FinMap({ tracks, nodes, sightings, hidden = NONE, theme, styles 
       if (cancelled || !containerRef.current) return
       const t0 = store.get()
       let month = monthAt(t0)
-      const start = cameraOn(frameRef.current(t0), { w: window.innerWidth }, true)
       const base = data.current.theme
       if (attribRef.current) attribRef.current.innerHTML = base.attribution // our own fixed strings
       map = new maplibregl.Map({
@@ -321,8 +336,9 @@ export function FinMap({ tracks, nodes, sightings, hidden = NONE, theme, styles 
             { id: 'base', type: 'raster', source: 'base' },
           ],
         },
-        bounds: start.bounds,
-        fitBoundsOptions: { padding: start.padding },
+        // opens on the month's data at the month zoom, as each month change does
+        center: centerRef.current(t0),
+        zoom: MONTH_ZOOM,
       })
       mapRef.current = map
       shownTheme.current = base.id
@@ -332,6 +348,7 @@ export function FinMap({ tracks, nodes, sightings, hidden = NONE, theme, styles 
           return { center: [c.lng, c.lat], zoom: map!.getZoom() }
         }
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+      map.addControl(new ZoomLevelControl(), 'top-right') // stacks under the zoom buttons
 
       MarkerRef.current = maplibregl.Marker
 
@@ -354,8 +371,13 @@ export function FinMap({ tracks, nodes, sightings, hidden = NONE, theme, styles 
         const m = monthAt(t)
         if (m !== month) {
           month = m
-          const c = cameraOn(frameRef.current(t), { w: window.innerWidth }, prefersReducedMotion())
-          map.flyTo({ center: centerOf(c.bounds), zoom: MONTH_ZOOM, duration: c.duration, essential: true })
+          // stay put when the month's dense area is still near the middle of the view at month zoom
+          const next = centerRef.current(t)
+          const box = map.getContainer().getBoundingClientRect()
+          const mid = map.project(map.getCenter())
+          const to = map.project(next)
+          const stay = Math.abs(map.getZoom() - MONTH_ZOOM) < 0.01 && closeToCenter([mid.x, mid.y], [to.x, to.y], { w: box.width, h: box.height })
+          if (!stay) map.flyTo({ center: next, zoom: MONTH_ZOOM, duration: prefersReducedMotion() ? 0 : 1800, essential: true })
         }
       }
 

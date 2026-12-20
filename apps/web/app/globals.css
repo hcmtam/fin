@@ -363,6 +363,12 @@ html,body{overflow:hidden;height:100%}
 .map .maplibregl-ctrl-group button:disabled{opacity:.3}
 /* maplibre's icons are dark; turn them white like the rail's */
 .map .maplibregl-ctrl-group .maplibregl-ctrl-icon{filter:invert(1)}
+/* the current zoom level, under the zoom buttons */
+.map .maplibregl-ctrl-top-right .zoom-level{margin-top:6px;width:46px;align-items:center;gap:0;padding:5px 4px;color:#fff;font-variant-numeric:tabular-nums;user-select:none}
+.map .zoom-level .k{font-size:9px;letter-spacing:.08em;text-transform:uppercase;opacity:.6}
+.map .zoom-level .v{font-size:13px;font-weight:600;line-height:16px}
+/* on phones the story card starts just under the zoom buttons, so the level sits to their left */
+@media (max-width:720px){.map .maplibregl-ctrl-top-right .zoom-level{position:absolute;right:calc(100% + 6px);bottom:0;margin:0}}
 
 /* ---------- Edit Styles: a small panel that slides in from the right, over the rail ---------- */
 .style-edit{position:fixed;z-index:40;right:14px;top:72px;width:min(280px,calc(100vw - 28px));max-height:calc(100vh - 200px);overflow-y:auto;

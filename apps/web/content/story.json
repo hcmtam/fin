@@ -1,7 +1,7 @@
 {
   "title": "A year in the wake of J, K and L pods",
   "intro": "Seventy-odd orcas, one shrinking food supply and some of the busiest shipping lanes on the Pacific coast. Drag the ruler to follow them through four seasons.",
-  "dataNote": "Each subscription is a separate data source; switch between them at the top left. GBIF shows public orca sightings from GBIF.org in Canadian waters of the Salish Sea, 2019 to 2024, mostly from iNaturalist, with records placed less precisely than 1 km left out. They do not say which pod was seen, so GBIF draws one path routed through water between its weekly sightings.",
+  "dataNote": "Each subscription is a separate data source; switch between them at the top left. GBIF shows public orca sightings from GBIF.org in Canadian waters of the Salish Sea, 2019 to 2024, mostly from iNaturalist, with records placed less precisely than 1 km left out. They do not say which pod was seen, so GBIF draws one path routed through water between its weekly sightings, with its turns rounded. It shows the general direction of travel week to week, not the route the whales actually swam.",
   "mockNote": "Illustrative shows mock J, K and L pod paths, inferred and not tracked.",
   "attribution": "Sightings: GBIF.org (2026) GBIF Occurrence Download, Orcinus orca, CC BY / CC BY-NC · Map data © OpenStreetMap contributors · Tiles © Thunderforest",
   "series": {

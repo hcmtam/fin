@@ -181,16 +181,48 @@ function routeOn(g: Grid, a: LonLat, b: LonLat): LonLat[] | null {
   return pull(g, [a, ...mid, b]);
 }
 
+/** Length in degrees of latitude, longitude scaled by cos(latitude). */
+const lengthOf = (pts: LonLat[]) =>
+  pts.slice(1).reduce((s, q, i) => {
+    const p = pts[i]!;
+    return s + Math.hypot((q[0] - p[0]) * Math.cos((((p[1] + q[1]) / 2) * Math.PI) / 180), q[1] - p[1]);
+  }, 0);
+
 /**
- * A water route from a to b, ends included. Grids are tried in order (e.g. a cautious dilated grid,
- * then the plain one for channels the dilation closed); a straight line when none connects them.
+ * A water route from a to b, ends included. The first grid that connects them sets the route (e.g. a
+ * cautious dilated grid); a later grid (e.g. a finer one that keeps narrow channels open) replaces it
+ * only when its route is shorter by more than `shortcut` times. A straight line when none connects them.
  */
-export function route(gs: Grid | Grid[], a: LonLat, b: LonLat): LonLat[] {
+export function route(gs: Grid | Grid[], a: LonLat, b: LonLat, shortcut = 1.5): LonLat[] {
+  let best: LonLat[] | null = null;
   for (const g of Array.isArray(gs) ? gs : [gs]) {
+    if (best?.length === 2) break; // a straight run can't be beaten
     const r = routeOn(g, a, b);
-    if (r) return r;
+    if (r && (!best || lengthOf(r) * shortcut < lengthOf(best))) best = r;
   }
-  return [a, b];
+  return best ?? [a, b];
+}
+
+/**
+ * Also marks as land every cell a polygon edge passes through, so land thinner than a cell, or a
+ * corner between cell centres, still blocks routes.
+ */
+export function markEdges(g: Grid, polys: Polygon[]): Grid {
+  const water = new Uint8Array(g.water);
+  const step = Math.min(g.dLon, g.dLat) / 3;
+  for (const poly of polys)
+    for (const ring of poly)
+      for (let k = 0; k + 1 < ring.length; k++) {
+        const [x1, y1] = ring[k]!;
+        const [x2, y2] = ring[k + 1]!;
+        const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / step) + 1;
+        for (let s = 0; s <= n; s++) {
+          const i = Math.floor((x1 + ((x2 - x1) * s) / n - g.lon0) / g.dLon);
+          const j = Math.floor((y1 + ((y2 - y1) * s) / n - g.lat0) / g.dLat);
+          if (i >= 0 && j >= 0 && i < g.w && j < g.h) water[j * g.w + i] = 0;
+        }
+      }
+  return { ...g, water };
 }
 
 export type WeekNode = { week: number; n: number; lon: number; lat: number };
@@ -226,6 +258,104 @@ export function routeTrack(g: Grid | Grid[], nodes: WeekNode[]): TrackPoint[] {
       });
     });
   });
+  return out;
+}
+
+const SAMPLES = 12; // points per rounded corner; even, so the node sits at the middle one
+
+/** Degrees between the run a->b and the run b->c (0 = straight on). */
+function turnOf(a: LonLat, b: LonLat, c: LonLat): number {
+  const d = Math.abs(Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0])) * (180 / Math.PI);
+  return d > 180 ? 360 - d : d;
+}
+
+/**
+ * The corner at v rounded by a cubic curve from `r` back along a->v to `r` along v->c (distances in
+ * degrees of latitude, longitude scaled by cos(latitude)), or null when the runs are too short.
+ */
+function roundCorner(a: LonLat, v: LonLat, c: LonLat, r: number): { p0: LonLat; p3: LonLat; curve: LonLat[] } | null {
+  const k = Math.cos((v[1] * Math.PI) / 180);
+  const xy = (p: LonLat) => [p[0] * k, p[1]] as const;
+  const ll = (x: number, y: number): LonLat => [x / k, y];
+  const [ax, ay] = xy(a);
+  const [vx, vy] = xy(v);
+  const [cx, cy] = xy(c);
+  const lin = Math.hypot(vx - ax, vy - ay);
+  const lout = Math.hypot(cx - vx, cy - vy);
+  const rr = Math.min(r, 0.4 * lin, 0.4 * lout);
+  if (!(rr > 0)) return null;
+  const [ux, uy] = [(vx - ax) / lin, (vy - ay) / lin];
+  const [wx, wy] = [(cx - vx) / lout, (cy - vy) / lout];
+  const turn = turnOf(a, v, c);
+  const h = rr * (0.55 + 0.6 * (turn / 180));
+  const P0 = [vx - ux * rr, vy - uy * rr];
+  const P3 = [vx + wx * rr, vy + wy * rr];
+  // past 120 degrees the in and out runs nearly overlap, so the handles also spread sideways
+  // (away from each other) and a near U-turn opens into a round hairpin instead of a spike
+  let [nx, ny] = [-uy, ux];
+  if (nx * (P3[0]! - P0[0]!) + ny * (P3[1]! - P0[1]!) < 0) [nx, ny] = [-nx, -ny];
+  const side = rr * 0.6 * Math.max(0, (turn - 120) / 60);
+  const C1 = [P0[0]! + ux * h - nx * side, P0[1]! + uy * h - ny * side];
+  const C2 = [P3[0]! - wx * h + nx * side, P3[1]! - wy * h + ny * side];
+  const curve: LonLat[] = [];
+  for (let s = 1; s < SAMPLES; s++) {
+    const t = s / SAMPLES;
+    const m = 1 - t;
+    const b = [m * m * m, 3 * m * m * t, 3 * m * t * t, t * t * t] as const;
+    curve.push(ll(b[0] * P0[0]! + b[1] * C1[0]! + b[2] * C2[0]! + b[3] * P3[0]!, b[0] * P0[1]! + b[1] * C1[1]! + b[2] * C2[1]! + b[3] * P3[1]!));
+  }
+  return { p0: ll(P0[0]!, P0[1]!), p3: ll(P3[0]!, P3[1]!), curve };
+}
+
+/**
+ * Folds out-and-back spikes at nodes, then rounds the corners sharper than `minTurn` degrees, each
+ * with a curve of up to `r` degrees, so the path reads as a swim rather than a zigzag. A node's week, count and gap flag move to the
+ * middle of its curve, close to where it was. A curve that would cross land (on g) is tried smaller,
+ * down to a sixteenth of the size, then the corner is left sharp. Ends are kept.
+ */
+export function smoothTrack(g: Grid, input: TrackPoint[], r = 0.03, minTurn = 20): TrackPoint[] {
+  // A node off the water (in a cell grown into land) is reached from the nearest water cell and left
+  // through the same one, an out-and-back spike. Fold it: the node's data moves to that water point.
+  const pts: TrackPoint[] = [];
+  for (let i = 0; i < input.length; i++) {
+    const [a, v, c] = [pts.at(-1), input[i]!, input[i + 1]];
+    if (a && c && i + 2 < input.length && a.lon === c.lon && a.lat === c.lat && a.n === 0 && c.n === 0) {
+      pts[pts.length - 1] = { ...v, lon: a.lon, lat: a.lat };
+      i++; // c is the same point as a
+    } else pts.push(v);
+  }
+  if (pts.length < 3) return pts;
+  const at = (p: TrackPoint): LonLat => [p.lon, p.lat];
+  const out: TrackPoint[] = [pts[0]!];
+  for (let i = 1; i + 1 < pts.length; i++) {
+    const [a, v, c] = [pts[i - 1]!, pts[i]!, pts[i + 1]!];
+    let done = false;
+    if (turnOf(at(a), at(v), at(c)) >= minTurn) {
+      for (const size of [r, r / 2, r / 4, r / 8, r / 16]) {
+        const rc = roundCorner(at(a), at(v), at(c), size);
+        if (!rc) break;
+        const line = [rc.p0, ...rc.curve, rc.p3];
+        if (!line.slice(1).every((q, k) => clear(g, line[k]!, q))) continue;
+        // weeks run linearly along each half: a->v's share before the node, v->c's after
+        const fIn = Math.hypot(rc.p0[0] - v.lon, rc.p0[1] - v.lat) / (Math.hypot(v.lon - a.lon, v.lat - a.lat) || 1);
+        const fOut = Math.hypot(rc.p3[0] - v.lon, rc.p3[1] - v.lat) / (Math.hypot(c.lon - v.lon, c.lat - v.lat) || 1);
+        const w0 = v.week - fIn * (v.week - a.week);
+        const w3 = v.week + fOut * (c.week - v.week);
+        out.push({ week: w0, n: 0, inferred: v.inferred, lon: rc.p0[0], lat: rc.p0[1] });
+        rc.curve.forEach((q, k) => {
+          const t = (k + 1) / SAMPLES;
+          if (t === 0.5) out.push({ ...v, lon: q[0], lat: q[1] });
+          else if (t < 0.5) out.push({ week: w0 + (v.week - w0) * (t / 0.5), n: 0, inferred: v.inferred, lon: q[0], lat: q[1] });
+          else out.push({ week: v.week + (w3 - v.week) * ((t - 0.5) / 0.5), n: 0, inferred: c.inferred, lon: q[0], lat: q[1] });
+        });
+        out.push({ week: w3, n: 0, inferred: c.inferred, lon: rc.p3[0], lat: rc.p3[1] });
+        done = true;
+        break;
+      }
+    }
+    if (!done) out.push(v);
+  }
+  out.push(pts.at(-1)!);
   return out;
 }
 

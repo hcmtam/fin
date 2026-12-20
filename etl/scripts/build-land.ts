@@ -1,19 +1,28 @@
-// Rebuilds etl/data/land-salish.geojson from Natural Earth 10m land
-// (etl/data/ne_10m_land.zip; public domain; gitignored). Reads the .shp directly
-// (polygon records only), clips in PostGIS (test db, scratch temp table).
-// Run: bun etl/scripts/build-land.ts
+// Rebuilds etl/data/land-salish.geojson from a land shapefile inside a zip, clipped in
+// PostGIS (test db, scratch temp table). Reads the .shp directly (polygon records only).
+//   default: Natural Earth 10m land (etl/data/ne_10m_land.zip; public domain)
+//   detailed: GSHHG full-resolution land, level 1 (gshhg-shp-2.3.7.zip; LGPL), which has the Gulf Islands:
+//     bun etl/scripts/build-land.ts --zip etl/data/gshhg-shp-2.3.7.zip --shp GSHHS_shp/f/GSHHS_f_L1.shp
+// Both zips are gitignored.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { pool } from "../src/db";
 
+const arg = (name: string) => {
+  const i = process.argv.indexOf(name);
+  return i >= 0 ? process.argv[i + 1] : undefined;
+};
 const BBOX = [-127, 37.5, -121.5, 50.5] as const;
 const here = import.meta.dirname;
 const tmp = mkdtempSync(join(tmpdir(), "ne-"));
 try {
-  execFileSync("unzip", ["-q", join(here, "../data/ne_10m_land.zip"), "-d", tmp]);
-  const buf = readFileSync(join(tmp, "ne_10m_land.shp"));
+  const zip = resolve(arg("--zip") ?? join(here, "../data/ne_10m_land.zip"));
+  const shp = arg("--shp") ?? "ne_10m_land.shp";
+  // only the .shp is needed; the record bounding boxes let us skip the rest of the world
+  execFileSync("unzip", ["-q", "-o", zip, shp, "-d", tmp]);
+  const buf = readFileSync(join(tmp, shp));
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   const wkts: string[] = [];
   let off = 100;
@@ -56,7 +65,7 @@ try {
       .map((x) => ({ type: "Feature", properties: {}, geometry: x.g }));
     const out = join(here, "../data/land-salish.geojson");
     writeFileSync(out, JSON.stringify({ type: "FeatureCollection", features }));
-    console.log(`wrote ${out}: ${features.length} features from ${wkts.length} records`);
+    console.log(`wrote ${out}: ${features.length} features from ${wkts.length} records (${shp})`);
   } finally {
     await p.end();
   }
