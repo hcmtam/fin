@@ -135,6 +135,9 @@ bun run dev
 Open http://localhost:3100.
 `bun run build` writes the static site to `apps/web/out`.
 
+`bun install` also turns on a pre-commit hook (`.githooks/pre-commit`).
+It runs `bun run check`, which lints and typechecks the web app and typechecks the ETL.
+
 ## Data caveats
 
 A sighting is where someone looked and reported an orca, not where orcas are.

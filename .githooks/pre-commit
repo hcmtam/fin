@@ -1,0 +1,4 @@
+#!/bin/sh
+# Lint and typecheck before each commit (tests run in CI). Skip once with: git commit --no-verify
+echo "pre-commit: lint and typecheck"
+bun run check

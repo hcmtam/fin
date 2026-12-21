@@ -11,6 +11,8 @@
     "build:preview": "bun run --filter @fin/web build:preview",
     "etl": "bun --cwd etl src/cli.ts",
     "test": "bun run --filter '*' test",
-    "e2e": "bun run --filter @fin/web e2e"
+    "e2e": "bun run --filter @fin/web e2e",
+    "check": "bun run --filter @fin/web lint && bun run --filter @fin/web typecheck && bun run --filter @fin/etl typecheck",
+    "prepare": "git config core.hooksPath .githooks || true"
   }
 }

@@ -9,6 +9,7 @@
     "obis:tiles": "bun scripts/obis-tiles.ts",
     "start": "next start -p 3100",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit -p .",
     "test": "vitest run",
     "e2e": "FIN_DATA=dev next build --turbopack && playwright test"
   },
