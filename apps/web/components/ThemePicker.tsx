@@ -2,7 +2,8 @@
 import type { Map as MLMap } from 'maplibre-gl'
 import { useEffect, useRef } from 'react'
 import { THEMES, themeSource, themeThumb, type MapTheme } from '@/lib/mapTheme'
-import { swapBase, type MapView } from './FinMap'
+import { swapBase } from './mapLayers'
+import type { MapView } from './useMapInstance'
 
 export type ThemePickerProps = {
   open: boolean
