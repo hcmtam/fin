@@ -5,9 +5,11 @@ import { gesturePinchZoom, isPinch, wheelPinchZoom } from '@/lib/pinch'
 /**
  * A trackpad pinch zooms the map wherever it lands (story cards, ruler, legend), never the page, so
  * the controls keep their size. Listens from mount, before the map loads, so the page never zooms.
+ * Off, the page zooms as usual.
  */
-export function usePinchZoom(mapRef: RefObject<MLMap | null>) {
+export function usePinchZoom(mapRef: RefObject<MLMap | null>, on = true) {
   useEffect(() => {
+    if (!on) return
     const zoomAt = (zoom: number, x: number, y: number) => {
       const map = mapRef.current
       if (!map) return
@@ -44,5 +46,5 @@ export function usePinchZoom(mapRef: RefObject<MLMap | null>) {
       window.removeEventListener('gesturechange', onGestureChange)
       window.removeEventListener('gestureend', block)
     }
-  }, [mapRef])
+  }, [mapRef, on])
 }

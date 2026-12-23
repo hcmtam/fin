@@ -46,6 +46,8 @@ export type FinMapProps = {
   picked?: PickedSighting | null
   /** a dot clicked (its sighting), or the map clicked away from the dots (null) */
   onPick?: (p: PickedSighting | null) => void
+  /** a backdrop: it follows the year, with no gestures, controls or picking, so the page can scroll */
+  still?: boolean
   store?: YearStore
 }
 
@@ -53,13 +55,13 @@ const NONE: string[] = []
 const DEFAULT_STYLES: Style[] = ['path', 'dots']
 
 /** The map behind the story: the shown source drawn as paths, a heat map and dots, following the year. */
-export function FinMap({ tracks, nodes, sightings, hidden = NONE, theme, styles = DEFAULT_STYLES, focus = null, onView, live = false, colors = DEFAULT_STYLE_COLORS, viewRef, picked = null, onPick, store = defaultStore }: FinMapProps) {
+export function FinMap({ tracks, nodes, sightings, hidden = NONE, theme, styles = DEFAULT_STYLES, focus = null, onView, live = false, colors = DEFAULT_STYLE_COLORS, viewRef, picked = null, onPick, still = false, store = defaultStore }: FinMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const attribRef = useRef<HTMLDivElement>(null)
   const data = useLatest({ tracks, nodes, sightings, hidden, theme, styles, onView, live, colors, onPick })
   const draw = useMapDrawing(data, store, attribRef)
-  const { mapRef, loadedRef } = useMapInstance({ containerRef, attribRef, data, draw, store, viewRef })
-  usePinchZoom(mapRef)
+  const { mapRef, loadedRef } = useMapInstance({ containerRef, attribRef, data, draw, store, viewRef, still })
+  usePinchZoom(mapRef, !still)
   useMapFraming({ mapRef, loadedRef, data, store, source: [nodes, sightings], focus })
   usePickMarker(mapRef, draw.markerClsRef, picked)
 

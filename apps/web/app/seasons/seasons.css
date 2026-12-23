@@ -1,0 +1,88 @@
+/* The scroll-driven seasons page. Everything is under .seasons, so the main page is untouched. */
+
+/* the main page locks page scrolling (globals.css); this one is driven by it */
+html:has(.seasons),html:has(.seasons) body{overflow:visible;height:auto}
+
+.seasons a{color:#fff;text-underline-offset:3px}
+.seasons a:focus-visible{outline:2px solid #fffc;outline-offset:3px;border-radius:4px}
+.s-top{position:absolute;z-index:10;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:12px 20px 30px;background:linear-gradient(#000000b0,#0000);pointer-events:none}
+.s-top a{pointer-events:auto;text-decoration:none}
+
+/* 11 months of scrolling, then the stage lets go */
+.s-track{height:640vh}
+.s-stage{position:sticky;top:0;height:100vh;height:100svh;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+.s-map{position:relative;min-height:0}
+.s-map .map,.s-map .map.maplibregl-map{position:absolute}
+.s-map .attrib{position:absolute;z-index:2}
+.s-hint{position:absolute;right:24px;bottom:34px;z-index:2;margin:0;padding:9px 14px;border-radius:999px;background:var(--glass);font-size:14px;opacity:0;transition:opacity .4s}
+.s-hint[data-on=true]{opacity:1}
+
+.seasons .s-card{position:absolute;z-index:2;left:24px;bottom:20px;width:min(360px,calc(100vw - 40px));opacity:0;translate:0 14px;pointer-events:none;transition:opacity .35s,translate .35s}
+.seasons .s-card[data-on=true]{opacity:1;translate:0 0;pointer-events:auto}
+.seasons .s-card h2{font-size:20px}
+.seasons .s-card .sub{font-size:14px;opacity:.85}
+.seasons .s-card .body p{font-size:14px;opacity:.9}
+.seasons .s-card .credit{font-size:12px;opacity:.75}
+.seasons .s-card .photo img{height:130px}
+
+/* the chart, on its own ground under the map */
+.s-chart{position:relative;z-index:3;padding:6px 24px 18px;background:#0a0807;border-top:1px solid #ffffff1f}
+.s-chart svg{display:block;width:100%;max-width:1100px;max-height:30vh;margin:0 auto;overflow:visible}
+.s-chart .bar{fill:#47433f;transition:fill .25s}
+.s-chart .on .bar{fill:var(--c)}
+.s-chart text{fill:#ffffffb3;font-size:13px;text-anchor:middle}
+.s-chart .on text{fill:#fff;font-weight:700}
+.s-chart .days{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:6 5}
+.s-chart .orca{filter:drop-shadow(0 0 .7px #ffffffd9) drop-shadow(0 0 5px #ffffff40)}
+.s-chart .tail{animation:kick .6s ease-in-out infinite alternate}
+.s-chart .calf .tail{animation-duration:.4s}
+.s-chart .still .tail{animation:none}
+.s-chart .hat,.s-chart .newborn{opacity:0;transition:opacity .35s}
+.s-chart .hat.on,.s-chart .newborn.on{opacity:1}
+.s-key{display:grid;grid-template-columns:110px 4fr 6fr;gap:12px 32px;align-items:center;max-width:1100px;margin:10px auto 0;font-size:15px}
+.s-key .month{font-size:20px}
+.s-key div{display:flex;align-items:center;gap:10px}
+.s-key span{flex:1;line-height:1.35}
+.s-key small{display:block;font-size:13px;color:#b8b2ab}
+.s-key b{min-width:56px;text-align:right;font-size:22px;font-variant-numeric:tabular-nums}
+.s-key i.bar{flex:none;width:14px;height:14px;border-radius:3px}
+.s-key i.line{flex:none;width:22px;border-top:2.5px dashed #fff}
+
+/* the end: slides up over the stage */
+.s-calves{position:relative;z-index:11;background:#171411;border-top:1px solid #ffffff1f;padding:72px 24px 88px}
+.s-calves .in{max-width:1000px;margin:0 auto}
+.s-calves h2{margin:0 0 8px;font-size:28px;line-height:1.2}
+.s-calves h3{margin:0 0 6px;font-size:18px}
+.s-calves p{margin:0;max-width:66ch;font-size:16px;line-height:1.55;color:#e4dfd9}
+.s-calves dl{display:grid;grid-template-columns:repeat(3,1fr);gap:20px 32px;margin:32px 0 36px}
+.s-calves dt{font-size:26px;font-weight:700;line-height:1.2}
+.s-calves dd{margin:4px 0 0;font-size:15px;line-height:1.45;color:#cfcac4}
+.s-calves .src{margin-top:18px;font-size:14px;color:#b8b2ab}
+.s-calves .src a,.seasons .credit a{text-decoration:underline}
+.s-calves .go{display:inline-block;margin-top:32px;padding:13px 22px;border-radius:999px;background:#fff;color:#0a0807;font-weight:700;text-decoration:none}
+
+/* reduced motion: a plain page */
+.seasons.plain .s-top{position:static;background:none;padding-bottom:16px}
+.seasons.plain .s-cards{display:grid;gap:18px;justify-content:center;grid-template-columns:min(640px,100%);padding:0 20px 36px}
+.seasons.plain .s-card{position:static;width:auto;transition:none}
+.seasons.plain .s-card .photo img{height:220px}
+
+/* short windows: the photo makes way for the words */
+@media (max-height:820px){.seasons:not(.plain) .s-card .photo,.seasons:not(.plain) .s-card .photo-credit{display:none}}
+@media (max-width:720px){
+  .s-top{padding:12px 12px 30px}
+  /* the card covers the lower half: centre the map in the part above it */
+  .s-map .map,.s-map .map.maplibregl-map{top:-45%}
+  .s-hint{right:16px;bottom:auto;top:72px}
+  .seasons:not(.plain) .s-card{left:12px;right:12px;bottom:26px;width:auto;padding:14px 16px}
+  .seasons:not(.plain) .s-card .photo,.seasons:not(.plain) .s-card .photo-credit,.seasons:not(.plain) .s-card .body p+p{display:none}
+  .s-chart{padding:4px 14px 12px}
+  .s-chart text{font-size:12px}
+  .s-key{grid-template-columns:1fr;gap:6px;margin-top:4px}
+  .s-key .month{font-size:17px}
+  .s-calves{padding:48px 20px 64px}
+  .s-calves dl{grid-template-columns:1fr}
+}
+/* shorter still: the second paragraph goes, and on a small phone the subtitle tells the story */
+@media (max-height:740px){.seasons:not(.plain) .s-card .body p+p{display:none}}
+@media (max-width:720px) and (max-height:740px){.seasons:not(.plain) .s-card .body{display:none}}

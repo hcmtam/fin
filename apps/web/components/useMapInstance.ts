@@ -31,7 +31,7 @@ function flyToMonth(map: MLMap, data: MonthData, t: number) {
 /**
  * Creates the MapLibre map once maplibre has loaded, and follows the year: each store update moves
  * the drawing to the new time (once per frame), and a new month flies the camera. Clicks pick dots;
- * a settled map tells onView what is in view.
+ * a settled map tells onView what is in view. A still map takes no input at all.
  */
 export function useMapInstance(opts: {
   containerRef: RefObject<HTMLDivElement | null>
@@ -40,10 +40,11 @@ export function useMapInstance(opts: {
   draw: MapDrawing
   store: YearStore
   viewRef?: { current: (() => MapView) | null }
+  still?: boolean
 }) {
   const mapRef = useRef<MLMap | null>(null)
   const loadedRef = useRef(false)
-  const { containerRef, attribRef, data, draw, store, viewRef } = opts
+  const { containerRef, attribRef, data, draw, store, viewRef, still = false } = opts
   const { markerClsRef, shownThemeRef } = draw
 
   useEffect(() => {
@@ -63,13 +64,14 @@ export function useMapInstance(opts: {
         container: containerRef.current,
         // Drag to pan, scroll to zoom (the story cards take their own wheel). On touch, one finger
         // scrolls the story and two fingers move the map. The camera re-fits when the month changes.
+        interactive: !still,
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,
         scrollZoom: true,
         dragPan: { maxSpeed: 500, deceleration: 4000 }, // a short glide, not a fling out of the region
         maxBounds: [[-136, 40], [-112, 56]],
-        cooperativeGestures: window.matchMedia('(pointer: coarse)').matches,
+        cooperativeGestures: !still && window.matchMedia('(pointer: coarse)').matches,
         attributionControl: false, // drawn outside the map, in the corner over the ruler (attribRef)
         style: {
           version: 8,
@@ -91,8 +93,10 @@ export function useMapInstance(opts: {
           const c = m.getCenter()
           return { center: [c.lng, c.lat], zoom: m.getZoom() }
         }
-      m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
-      m.addControl(new ZoomLevelControl(), 'top-right') // stacks under the zoom buttons
+      if (!still) {
+        m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+        m.addControl(new ZoomLevelControl(), 'top-right') // stacks under the zoom buttons
+      }
       markerClsRef.current = maplibregl.Marker
 
       const render = (t: number) => {
@@ -115,7 +119,7 @@ export function useMapInstance(opts: {
       })
       // a click on a dot picks its sighting (the detail card) and centres the map on it; a click elsewhere lets go
       m.on('click', (e) => {
-        if (!loadedRef.current) return
+        if (still || !loadedRef.current) return
         const f = dotNear(m, e.point)
         if (!f) return data.current.onPick?.(null)
         const pr = f.properties as { m: number; y: number; d?: string; inat?: number }
@@ -131,7 +135,7 @@ export function useMapInstance(opts: {
         })
       })
       m.on('mousemove', (e) => {
-        if (!loadedRef.current) return
+        if (still || !loadedRef.current) return
         m.getCanvas().style.cursor = dotNear(m, e.point) ? 'pointer' : ''
       })
       // once the map settles: the grid fills the new view, and a live source fetches what is in it
